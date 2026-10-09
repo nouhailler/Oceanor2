@@ -1,0 +1,6 @@
+{
+  "name": "Oceanor - NOAA SST Dashboard",
+  "description": "Tableau de bord océanique haute précision pour visualiser les températures de surface de la mer (SST) et anomalies climatiques NOAA OISST v2.1 avec support hors-ligne.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
