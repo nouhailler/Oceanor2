@@ -5,6 +5,35 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [2.4.0] — 2026-10-09
+
+### 🧭 Modifié & Amélioré
+- **Refonte intégrale de la Page d'Accueil selon un parcours narratif en 4 étapes** :
+  - **`01 — INTRODUCTION` : Que nous apprend l'océan sur le climat ?**
+    - Section d'introduction accessible expliquant l'importance de l'océan comme régulateur thermique planétaire (+90 % de l'excédent de chaleur absorbé).
+    - Repères clés sur la norme trentenaire 1991–2020 et la couverture spatiale satellitaire 0.25°.
+    - Liens d'accès rapide pour plonger directement dans les données ou consulter l'encyclopédie.
+  - **`02 — CE QUE L'ON OBSERVE` : L'état de l'océan en un coup d'œil**
+    - 4 blocs d'observation répondant directement aux questions vulgarisées formulées pour les utilisateurs non-spécialistes :
+      1. *Température de surface* : Combien de degrés mesure-t-on dans l'eau ? (valeur en °C, dernier relevé).
+      2. *Écart à la normale* : L'eau est-elle plus chaude ou plus froide que d'habitude ? (anomalie relative vs climatologie OMM 1991–2020 avec diagnostic verbal explicite).
+      3. *Évolution dans le temps* : Observe-t-on une variation durable ou une fluctuation ? (tendance à 30 jours, amplitude min/max).
+      4. *Région observée* : Que se passe-t-il dans cette partie du monde ? (statut ENSO, coordonnées et enjeu climatique régional).
+  - **`03 — COMPRENDRE LE LIEN CLIMATIQUE` : Pourquoi est-ce important ?**
+    - 3 modules didactiques approfondis :
+      1. *L'océan stocke la chaleur* : Capacité thermique de l'eau, rôle d'amortisseur planétaire et lente restitution par les courants profonds.
+      2. *L'océan influence les phénomènes climatiques* : Couplage océan-atmosphère, téléconnexions mondiales (El Niño–La Niña, alizés, moussons).
+      3. *Le réchauffement transforme les milieux marins* : Canicules marines, stress thermique et blanchissement corallien, hypoxie et migrations écologiques.
+    - Bannière de liaison directe vers l'Encyclopédie climatique.
+  - **`04 — EXPLORER LES DONNÉES` : Plongez dans les observations**
+    - Regroupement des sélecteurs de zones et de périodes temporelles (`Controls.tsx`), du graphique Canvas bi-axial haute précision (`OceanChart.tsx`) et des 4 fiches méthodologiques techniques (Capteurs OISST v2.1, Norme OMM 1991–2020, Surveillance ENSO, Architecture Cloudflare).
+- **Navigation et Expérience Utilisateur** :
+  - Ajout d'une barre de navigation rapide sticky permettant de basculer instantanément entre les sections `01`, `02`, `03` et `04`.
+  - Bouton flottant de retour rapide en haut de page.
+  - Maintien intégral de la compatibilité Thème Clair / Thème Sombre et support PWA hors-ligne.
+
+---
+
 ## [2.3.0] — 2026-10-09
 
 ### ☀️ Ajouté

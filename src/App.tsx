@@ -6,14 +6,14 @@
 import React, { useState, useEffect } from 'react';
 import { useOceanData } from './hooks/useOceanData';
 import { Header } from './components/Header';
-import { Controls } from './components/Controls';
-import { MetricsCards } from './components/MetricsCards';
-import { OceanChart } from './components/OceanChart';
+import { IntroductionSection } from './components/IntroductionSection';
+import { ObservationSection } from './components/ObservationSection';
+import { ClimateUnderstandingSection } from './components/ClimateUnderstandingSection';
+import { DataExplorerSection } from './components/DataExplorerSection';
 import { AboutModal } from './components/AboutModal';
 import { ClimateEncyclopediaModal } from './components/ClimateEncyclopediaModal';
-import { InfoTooltip } from './components/InfoTooltip';
 import { ConnectivityNotice } from './components/ConnectivityNotice';
-import { AlertTriangle, Database, Info, Globe, Shield, Compass, BookOpen, ArrowRight } from 'lucide-react';
+import { BookOpen, Compass, Layers, Eye, ArrowUp } from 'lucide-react';
 
 export default function App() {
   const {
@@ -36,6 +36,7 @@ export default function App() {
   const [pwaPrompt, setPwaPrompt] = useState<any>(null);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isEncyclopediaOpen, setIsEncyclopediaOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('oceanor-theme');
@@ -63,6 +64,15 @@ export default function App() {
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
+
+  // Suivi du défilement pour le bouton retour en haut
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 400);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Enregistrement propre du Service Worker (scope racine / pour Cloudflare)
   useEffect(() => {
@@ -98,6 +108,13 @@ export default function App() {
     setPwaPrompt(null);
   };
 
+  const scrollToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const currentZoneConfig = zones[selectedZone] || zones.nino34;
   const currentTimeConfig = timeRanges[selectedTimeRange] || timeRanges['5years'];
 
@@ -114,15 +131,74 @@ export default function App() {
         onToggleTheme={toggleTheme}
       />
 
-      {/* 2. Corps principal */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Notice vulgarisée si la connexion NOAA est occupée */}
-        {error && (
-          <ConnectivityNotice onRetry={refresh} loading={loading} />
-        )}
+      {/* Barre de navigation rapide entre les 4 sections */}
+      <div className="border-b border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-[#070b14]/70 backdrop-blur-md sticky top-16 z-30 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 overflow-x-auto no-scrollbar flex items-center justify-between gap-4">
+          <nav className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              onClick={() => scrollToSection('section-01')}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+            >
+              01 · Introduction
+            </button>
+            <span className="text-slate-300 dark:text-slate-700 text-xs">/</span>
+            <button
+              onClick={() => scrollToSection('section-02')}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+            >
+              02 · Ce que l'on observe
+            </button>
+            <span className="text-slate-300 dark:text-slate-700 text-xs">/</span>
+            <button
+              onClick={() => scrollToSection('section-03')}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+            >
+              03 · Comprendre le climat
+            </button>
+            <span className="text-slate-300 dark:text-slate-700 text-xs">/</span>
+            <button
+              onClick={() => scrollToSection('section-04')}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-cyan-700 dark:text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-lg transition-colors cursor-pointer"
+            >
+              04 · Explorer les données
+            </button>
+          </nav>
 
-        {/* Panneau de contrôle (Zones & Fenêtres temporelles) */}
-        <Controls
+          <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 shrink-0">
+            <span>Région active :</span>
+            <span className="font-semibold text-slate-900 dark:text-slate-200">
+              {currentZoneConfig.name}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Corps principal de l'application orchestré en 4 étapes */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Notice si la connexion NOAA est occupée */}
+        {error && <ConnectivityNotice onRetry={refresh} loading={loading} />}
+
+        {/* 01 — INTRODUCTION */}
+        <IntroductionSection
+          selectedZoneName={currentZoneConfig.name}
+          onExploreDataClick={() => scrollToSection('section-04')}
+          onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
+        />
+
+        {/* 02 — CE QUE L'ON OBSERVE */}
+        <ObservationSection
+          metrics={metrics}
+          zone={currentZoneConfig}
+          onJumpToExplorer={() => scrollToSection('section-04')}
+        />
+
+        {/* 03 — COMPRENDRE LE LIEN CLIMATIQUE */}
+        <ClimateUnderstandingSection
+          onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
+        />
+
+        {/* 04 — EXPLORER LES DONNÉES */}
+        <DataExplorerSection
           zones={zones}
           selectedZone={selectedZone}
           onZoneChange={setSelectedZone}
@@ -133,140 +209,36 @@ export default function App() {
           loading={loading}
           dataSource={dataSource}
           lastUpdated={lastUpdated}
-        />
-
-        {/* Métriques clés & KPIs */}
-        <MetricsCards metrics={metrics} zone={currentZoneConfig} />
-
-        {/* Graphique principal Canvas Haute Précision */}
-        <OceanChart
           data={data}
-          zone={currentZoneConfig}
-          timeRange={currentTimeConfig}
-          loading={loading}
+          currentZoneConfig={currentZoneConfig}
+          currentTimeConfig={currentTimeConfig}
           isOffline={isOffline}
           theme={theme}
         />
-
-        {/* Section explicative contextuelle avec infobulles approfondies */}
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-slate-600 dark:text-slate-400">
-          <div className="bg-white dark:bg-[#0b1220]/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 relative group shadow-xs dark:shadow-none transition-colors">
-            <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 font-semibold mb-1.5">
-              <div className="flex items-center gap-2">
-                <Database className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                <span>Capteurs & Méthode</span>
-              </div>
-              <InfoTooltip
-                title="Technologie NOAA OISST v2.1"
-                content="L'analyse DOISST (Daily Optimum Interpolation) fusionne les radiomètres infrarouges AVHRR montés sur satellites polaires avec le réseau mondial de 4000 bouées dérivantes Argo et de navires marchands."
-                scientificFormula="Résolution spatiale : 0.25° (~27 km) · Fréquence : Journalière"
-                impact="L'interpolation statistique comble les zones masquées par les nuages tout en corrigeant les dérives des capteurs satellites."
-                placement="auto"
-              />
-            </div>
-            <p className="leading-relaxed">
-              Optimum Interpolation SST v2.1 agrégé au pas de 0.25° par la NOAA NCEI.
-              Combinaison AVHRR et bouées dérivantes in situ.
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-[#0b1220]/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 relative group shadow-xs dark:shadow-none transition-colors">
-            <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 font-semibold mb-1.5">
-              <div className="flex items-center gap-2">
-                <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Norme OMM 1991–2020</span>
-              </div>
-              <InfoTooltip
-                title="Baseline Climatologique Trentenaire"
-                content="L'Organisation Météorologique Mondiale (OMM) actualise les périodes de référence tous les dix ans. 1991–2020 remplace l'ancienne baseline 1981–2010 pour mieux refléter les conditions climatiques contemporaines."
-                scientificFormula="Norme de référence : 1er Janvier 1991 au 31 Décembre 2020"
-                impact="Permet de distinguer les canicules marines exceptionnelles du réchauffement séculaire de fond."
-                placement="auto"
-              />
-            </div>
-            <p className="leading-relaxed">
-              Norme officielle calculée pour chaque jour calendaire sur 30 ans.
-              L'anomalie reflète directement l'écart à cette climatologie.
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-[#0b1220]/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 relative group shadow-xs dark:shadow-none transition-colors">
-            <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 font-semibold mb-1.5">
-              <div className="flex items-center gap-2">
-                <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Surveillance ENSO</span>
-              </div>
-              <InfoTooltip
-                title="L'Oscillation Australe ENSO"
-                content="Le couplage océan-atmosphère le plus puissant de la planète. L'indice ONI dans la zone Niño 3.4 pilote le déclenchement des alertes mondiales El Niño et La Niña pour l'agriculture, l'énergie et la sécurité civile."
-                scientificFormula="Seuil d'alerte : |Anomalie| ≥ 0.5°C pendant 5 saisons glissantes"
-                impact="Conditionne les feux de forêts en Amazonie/Australie, les cyclones dans les Caraïbes et les hivers en Amérique."
-                placement="auto"
-              />
-            </div>
-            <p className="leading-relaxed">
-              Surveillance continue de la thermocline du Pacifique équatorial.
-              Régimes El Niño (réchauffement) et La Niña (refroidissement).
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-[#0b1220]/60 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 relative group shadow-xs dark:shadow-none transition-colors">
-            <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 font-semibold mb-1.5">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                <span>Architecture Cloudflare</span>
-              </div>
-              <InfoTooltip
-                title="Déploiement Cloudflare & PWA"
-                content="L'application est conçue pour être servie depuis la racine (/) sans dépendre de GitHub Pages. Les requêtes ERDDAP sont accélérées par Cloudflare Pages Functions avec mise en cache edge."
-                scientificFormula="Edge Functions : functions/api/ · Cache PWA : Service Worker"
-                impact="Temps de réponse instantané pour les utilisateurs du monde entier et consultation possible hors-ligne."
-                placement="auto"
-              />
-            </div>
-            <p className="leading-relaxed">
-              Compatible Cloudflare Pages & Workers sans GitHub Pages.
-              Fonctions Edge prêtes et support PWA hors-ligne actif.
-            </p>
-          </div>
-        </div>
-
-        {/* Bannière d'accès direct à l'Encyclopédie Climatique */}
-        <div className="mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-blue-500/10 to-indigo-500/10 dark:from-cyan-950/40 dark:via-blue-950/30 dark:to-slate-900 border border-cyan-500/30 dark:border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 dark:bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span>Encyclopédie & Glossaire Climatique Océanique</span>
-                <span className="text-[10px] font-mono uppercase bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-500/20">
-                  18 Notions
-                </span>
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                Besoin d'approfondir ? Découvrez la définition complète de la SST, des anomalies, du phénomène El Niño, des bouées Argo et de l'AMOC.
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setIsEncyclopediaOpen(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer shrink-0"
-          >
-            <span>Consulter le Glossaire</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </main>
 
+      {/* Bouton flottant retour en haut */}
+      {showScrollTop && (
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="fixed bottom-6 right-6 z-40 p-3 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white shadow-xl hover:shadow-cyan-500/25 transition-all cursor-pointer animate-fade-in"
+          title="Remonter en haut de page"
+          aria-label="Remonter en haut de page"
+        >
+          <ArrowUp className="w-5 h-5" />
+        </button>
+      )}
+
       {/* 3. Pied de page */}
-      <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#070b14] py-6 text-xs text-slate-500 dark:text-slate-500 text-center transition-colors">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div>
-            <span className="font-semibold text-slate-700 dark:text-slate-400">Oceanor</span> · Dashboard OISST v2.1 NOAA CoastWatch
+      <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#070b14] py-8 text-xs text-slate-500 dark:text-slate-500 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="text-center md:text-left">
+            <span className="font-semibold text-slate-800 dark:text-slate-300">Oceanor</span> · Dashboard OISST v2.1 NOAA CoastWatch & ERDDAP
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+              Surveillance des températures de surface de la mer, normales climatiques 1991–2020 et vulgarisation climatique.
+            </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
             <button
               onClick={() => setIsEncyclopediaOpen(true)}
               className="text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 font-medium transition-colors cursor-pointer"

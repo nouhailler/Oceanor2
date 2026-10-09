@@ -21,6 +21,25 @@ Oceanor vise à réconcilier **haute rigueur scientifique** et **accessibilité 
 3. Une **vulgarisation intégrée** à travers des infobulles intelligentes et une **Encyclopédie climatique interactive** complète.
 4. Une **résilience réseau absolue** : affichage transparent de l'état de connexion et bascule automatique sur données climatiques en cas d'indisponibilité des serveurs distants.
 
+### 1.3 Architecture Narrative et Parcours Utilisateur
+Afin de placer le sens des données avant la technicité, la page d'accueil suit un parcours d'apprentissage séquentiel en 4 étapes clés :
+1. **01 — INTRODUCTION : Que nous apprend l'océan sur le climat ?**
+   - Mise en situation de l'océan comme régulateur du climat mondial.
+   - Présentation de la démarche comparative (température actuelle vs normale trentenaire OMM 1991–2020).
+2. **02 — CE QUE L'ON OBSERVE : L'état de l'océan en un coup d'œil**
+   - 4 cartes d'observation directe répondant aux 4 questions fondamentales :
+     - *Température de surface* : Combien de degrés mesure-t-on dans l'eau ?
+     - *Écart à la normale* : L'eau est-elle plus chaude ou plus froide que d'habitude ?
+     - *Évolution dans le temps* : Observe-t-on une variation durable ou une fluctuation ?
+     - *Région observée* : Que se passe-t-il dans cette partie du monde ?
+3. **03 — COMPRENDRE LE LIEN CLIMATIQUE : Pourquoi est-ce important ?**
+   - Analyse des 3 leviers fondamentaux :
+     - *L'océan stocke la chaleur* (absorbe > 90 % de l'excès d'énergie, redistribution lente).
+     - *L'océan influence les phénomènes climatiques* (variations du Pacifique tropical, cycles El Niño–La Niña, téléconnexions).
+     - *Le réchauffement transforme les milieux marins* (canicules marines, stress corallien, migrations écologiques).
+4. **04 — EXPLORER LES DONNÉES : Plongez dans les observations**
+   - Console interactive avec sélecteurs de région et de période, graphique Canvas Retina haute précision et fiches méthodologiques.
+
 ---
 
 ## 2. Fondements Scientifiques & Océanographiques

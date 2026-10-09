@@ -10,6 +10,35 @@
 
 ---
 
+## 🌟 Architecture Pédagogique de la Page d'Accueil
+
+Oceanor repense la vulgarisation océanographique en plaçant **le sens des données avant la technicité**. La page d'accueil s'articule désormais autour d'un parcours en 4 étapes progressives :
+
+1. **`01 — INTRODUCTION` : Que nous apprend l'océan sur le climat ?**
+   - Mise en perspective de l'océan comme régulateur thermique planétaire (couvre plus de 70 % de la Terre et absorbe plus de 90 % de l'excédent de chaleur).
+   - Présentation claire de la démarche d'observation comparative avec les normales trentenaires.
+   - Accès rapide en un clic vers l'explorateur de données ou l'encyclopédie.
+
+2. **`02 — CE QUE L'ON OBSERVE` : L'état de l'océan en un coup d'œil**
+   - 4 cartes réactives répondant aux 4 questions clés formulées pour tous les publics :
+     - **Température de surface** : *Combien de degrés mesure-t-on dans l'eau ?* (valeur instantanée en °C, dernier relevé).
+     - **Écart à la normale** : *L'eau est-elle plus chaude ou plus froide que d'habitude ?* (anomalie relative vs 1991–2020 avec diagnostic verbal clair).
+     - **Évolution dans le temps** : *Observe-t-on une variation durable ou une fluctuation ?* (tendance sur 30 jours, amplitude thermique saisonnière).
+     - **Région observée** : *Que se passe-t-il dans cette partie du monde ?* (contexte géographique, statut ENSO / El Niño, lien direct pour changer de bassin).
+
+3. **`03 — COMPRENDRE LE LIEN CLIMATIQUE` : Pourquoi est-ce important ?**
+   - **L'océan stocke la chaleur** : Capacité thermique colossale, absorption et redistribution lente par les courants marins profonds.
+   - **L'océan influence les phénomènes climatiques** : Couplage océan-atmosphère, téléconnexions mondiales (El Niño–La Niña, alizés, moussons).
+   - **Le réchauffement transforme les milieux marins** : Canicules marines, stress thermique et blanchissement corallien, migration pélagique.
+   - Passerelle directe vers l'Encyclopédie pour approfondir.
+
+4. **`04 — EXPLORER LES DONNÉES` : Plongez dans les observations**
+   - Sélecteurs interactifs de région et de période temporelle.
+   - Graphique Canvas Retina bi-axial haute précision (courbe SST, anomalie, climatologie 1991–2020, export CSV/PNG).
+   - Fiches méthodologiques détaillées (NOAA OISST v2.1, Norme OMM 1991–2020, Surveillance ENSO, Cloudflare Pages).
+
+---
+
 ## 🌟 Points Forts & Fonctionnalités
 
 ### ☀️ Thème Clair & Sombre Haute Visibilité
