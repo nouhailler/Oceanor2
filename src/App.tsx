@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useOceanData } from './hooks/useOceanData';
+import { useAppUpdater } from './hooks/useAppUpdater';
 import { Header } from './components/Header';
 import { IntroductionSection } from './components/IntroductionSection';
 import { ObservationSection } from './components/ObservationSection';
@@ -12,8 +13,15 @@ import { ClimateUnderstandingSection } from './components/ClimateUnderstandingSe
 import { DataExplorerSection } from './components/DataExplorerSection';
 import { AboutModal } from './components/AboutModal';
 import { ClimateEncyclopediaModal } from './components/ClimateEncyclopediaModal';
+import { HamburgerMenu } from './components/HamburgerMenu';
+import { SystemSettingsModal } from './components/SystemSettingsModal';
+import { LegalOnboardingModal } from './components/LegalOnboardingModal';
+import { ContextualTour } from './components/ContextualTour';
+import { InstallAppModal } from './components/InstallAppModal';
+import { UpdateNotificationToast } from './components/UpdateNotificationToast';
 import { ConnectivityNotice } from './components/ConnectivityNotice';
-import { BookOpen, Compass, Layers, Eye, ArrowUp } from 'lucide-react';
+import { DebugModal } from './components/DebugModal';
+import { BookOpen, Compass, Layers, Eye, ArrowUp, Scale, Settings, Bug } from 'lucide-react';
 
 export default function App() {
   const {
@@ -33,20 +41,78 @@ export default function App() {
     timeRanges
   } = useOceanData('nino34', '5years');
 
+  // Système de mise à jour de l'application
+  const {
+    currentVersion,
+    releaseDate,
+    lastCheckDate,
+    isChecking: isCheckingUpdates,
+    updateAvailable,
+    remoteInfo,
+    statusMessage: updateStatusMessage,
+    autoUpdateEnabled,
+    setAutoUpdateEnabled,
+    checkForUpdates,
+    forceUpdate,
+    applyUpdate,
+    dismissNotification
+  } = useAppUpdater();
+
   const [pwaPrompt, setPwaPrompt] = useState<any>(null);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isEncyclopediaOpen, setIsEncyclopediaOpen] = useState(false);
+  const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
+  const [isSystemSettingsOpen, setIsSystemSettingsOpen] = useState(false);
+  const [isLegalOpen, setIsLegalOpen] = useState(false);
+  const [isTourActive, setIsTourActive] = useState(false);
+  const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
+  const [isDebugOpen, setIsDebugOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return new URLSearchParams(window.location.search).has('debug');
+      } catch (_) {}
+    }
+    return false;
+  });
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('oceanor-theme');
-      if (saved === 'light' || saved === 'dark') return saved;
-      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-        return 'light';
-      }
+      try {
+        const saved = localStorage.getItem('oceanor-theme');
+        if (saved === 'light' || saved === 'dark') return saved;
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+          return 'light';
+        }
+      } catch (_) {}
     }
     return 'dark';
   });
+
+  // Vérification de l'acceptation légale au premier lancement
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const legalAccepted = localStorage.getItem('oceanor-legal-accepted');
+        if (legalAccepted !== 'true') {
+          setIsLegalOpen(true);
+        }
+      } catch (_) {}
+    }
+  }, []);
+
+  const handleAcceptLegal = (startTour: boolean = false) => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('oceanor-legal-accepted', 'true');
+      } catch (_) {}
+    }
+    setIsLegalOpen(false);
+    if (startTour) {
+      setTimeout(() => {
+        setIsTourActive(true);
+      }, 300);
+    }
+  };
 
   // Synchronisation du thème avec l'élément <html> racine
   useEffect(() => {
@@ -58,7 +124,9 @@ export default function App() {
       root.classList.remove('light');
       root.classList.add('dark');
     }
-    localStorage.setItem('oceanor-theme', theme);
+    try {
+      localStorage.setItem('oceanor-theme', theme);
+    } catch (_) {}
   }, [theme]);
 
   const toggleTheme = () => {
@@ -74,17 +142,30 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Enregistrement propre du Service Worker (scope racine / pour Cloudflare)
+  // Enregistrement sécurisé du Service Worker (uniquement en prod hors-iframe)
   useEffect(() => {
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-      navigator.serviceWorker
-        .register('/sw.js', { scope: '/' })
-        .then((reg) => {
-          console.log('[Oceanor] Service Worker actif (scope /)', reg.scope);
-        })
-        .catch((err) => {
-          console.warn('[Oceanor] Erreur enregistrement SW:', err);
-        });
+      const isIframe = window.self !== window.top;
+      const isDevOrPreview =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname.includes('run.app') ||
+        import.meta.env.DEV;
+
+      if (isIframe || isDevOrPreview) {
+        // En iframe de preview ou développement, purger les anciens Service Workers pour éviter l'écran blanc
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister());
+        }).catch(() => {});
+      } else {
+        navigator.serviceWorker
+          .register('/sw.js', { scope: '/' })
+          .then((reg) => {
+            console.log('[Oceanor] Service Worker actif (scope /)', reg.scope);
+          })
+          .catch((err) => {
+            console.warn('[Oceanor] Erreur enregistrement SW:', err);
+          });
+      }
     }
 
     const handleBeforeInstall = (e: Event) => {
@@ -123,8 +204,11 @@ export default function App() {
       {/* 1. Barre de navigation supérieure */}
       <Header
         isOffline={isOffline}
+        onOpenHamburger={() => setIsHamburgerOpen(true)}
         onOpenAbout={() => setIsAboutOpen(true)}
         onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
+        onOpenSystemSettings={() => setIsSystemSettingsOpen(true)}
+        onOpenInstallModal={() => setIsInstallModalOpen(true)}
         pwaPrompt={pwaPrompt}
         onInstallPWA={handleInstallPWA}
         theme={theme}
@@ -210,10 +294,12 @@ export default function App() {
           dataSource={dataSource}
           lastUpdated={lastUpdated}
           data={data}
+          metrics={metrics}
           currentZoneConfig={currentZoneConfig}
           currentTimeConfig={currentTimeConfig}
           isOffline={isOffline}
           theme={theme}
+          onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
         />
       </main>
 
@@ -253,6 +339,30 @@ export default function App() {
               Documentation & Méthodologie
             </button>
             <span>·</span>
+            <button
+              onClick={() => setIsLegalOpen(true)}
+              className="hover:text-slate-800 dark:hover:text-slate-300 transition-colors cursor-pointer"
+            >
+              Mentions Légales & Non-Responsabilité
+            </button>
+            <span>·</span>
+            <button
+              onClick={() => setIsSystemSettingsOpen(true)}
+              className="hover:text-slate-800 dark:hover:text-slate-300 transition-colors cursor-pointer"
+            >
+              Paramètres Système
+            </button>
+            <span>·</span>
+            {/* Bouton Debug / Diagnostic demandé par l'utilisateur */}
+            <button
+              onClick={() => setIsDebugOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 font-medium transition-all cursor-pointer border border-cyan-500/30"
+              title="Afficher les logs de diagnostic (Network status, SW state, storage quota)"
+            >
+              <Bug className="w-3.5 h-3.5" />
+              <span>Debug</span>
+            </button>
+            <span>·</span>
             <a
               href="https://coastwatch.pfeg.noaa.gov/"
               target="_blank"
@@ -265,6 +375,88 @@ export default function App() {
         </div>
       </footer>
 
+      {/* Menu Hamburger catégorisé */}
+      <HamburgerMenu
+        isOpen={isHamburgerOpen}
+        onClose={() => setIsHamburgerOpen(false)}
+        onNavigateToSection={scrollToSection}
+        zones={zones}
+        selectedZone={selectedZone}
+        onSelectZone={setSelectedZone}
+        timeRanges={timeRanges}
+        selectedTimeRange={selectedTimeRange}
+        onSelectTimeRange={setSelectedTimeRange}
+        onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
+        onOpenAbout={() => setIsAboutOpen(true)}
+        onOpenSystemSettings={() => setIsSystemSettingsOpen(true)}
+        onOpenLegal={() => setIsLegalOpen(true)}
+        onStartTour={() => setIsTourActive(true)}
+        onOpenInstallModal={() => setIsInstallModalOpen(true)}
+        onOpenDebug={() => setIsDebugOpen(true)}
+        onRefreshData={refresh}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        pwaPrompt={pwaPrompt}
+        appVersion={currentVersion}
+      />
+
+      {/* Modal Paramètres Système & Mises à Jour */}
+      <SystemSettingsModal
+        isOpen={isSystemSettingsOpen}
+        onClose={() => setIsSystemSettingsOpen(false)}
+        currentVersion={currentVersion}
+        releaseDate={releaseDate}
+        lastCheckDate={lastCheckDate}
+        isChecking={isCheckingUpdates}
+        updateAvailable={updateAvailable}
+        remoteInfo={remoteInfo}
+        statusMessage={updateStatusMessage}
+        autoUpdateEnabled={autoUpdateEnabled}
+        onToggleAutoUpdate={setAutoUpdateEnabled}
+        onCheckForUpdates={() => checkForUpdates(true)}
+        onForceUpdate={forceUpdate}
+        isOffline={isOffline}
+        onOpenLegal={() => setIsLegalOpen(true)}
+        onOpenInstallModal={() => setIsInstallModalOpen(true)}
+      />
+
+      {/* Modal Onboarding Mentions Légales & Clause de Non-Responsabilité */}
+      <LegalOnboardingModal
+        isOpen={isLegalOpen}
+        onAccept={handleAcceptLegal}
+        canCloseWithoutAccepting={typeof window !== 'undefined' && (() => {
+          try {
+            return localStorage.getItem('oceanor-legal-accepted') === 'true';
+          } catch (_) {
+            return false;
+          }
+        })()}
+        onClose={() => setIsLegalOpen(false)}
+      />
+
+      {/* Visite Guidée / Onboarding Contextuel pas-à-pas */}
+      <ContextualTour
+        isActive={isTourActive}
+        onClose={() => setIsTourActive(false)}
+        onOpenHamburger={() => setIsHamburgerOpen(true)}
+      />
+
+      {/* Modal d'Installation PWA tous appareils */}
+      <InstallAppModal
+        isOpen={isInstallModalOpen}
+        onClose={() => setIsInstallModalOpen(false)}
+        pwaPrompt={pwaPrompt}
+        onInstallNative={handleInstallPWA}
+      />
+
+      {/* Notification Toast de Mise à Jour Automatique */}
+      <UpdateNotificationToast
+        isOpen={updateAvailable}
+        onApply={applyUpdate}
+        onDismiss={dismissNotification}
+        remoteInfo={remoteInfo}
+      />
+
       {/* Modal Méthodologie */}
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
 
@@ -272,6 +464,13 @@ export default function App() {
       <ClimateEncyclopediaModal
         isOpen={isEncyclopediaOpen}
         onClose={() => setIsEncyclopediaOpen(false)}
+      />
+
+      {/* Modal Diagnostic & Debug */}
+      <DebugModal
+        isOpen={isDebugOpen}
+        onClose={() => setIsDebugOpen(false)}
+        appVersion={currentVersion}
       />
     </div>
   );

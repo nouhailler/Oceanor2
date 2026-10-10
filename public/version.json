@@ -1,0 +1,17 @@
+{
+  "version": "2.6.1",
+  "buildDate": "2026-10-10T09:00:00Z",
+  "releaseName": "Oceanor 2.6.1 - Haute Fidélité Spatiale & Stabilité",
+  "features": [
+    "Échantillonnage spatial NOAA OISST adaptatif (grille 0.25°)",
+    "Pondération surfacique par le cosinus de la latitude",
+    "Menu Hamburger catégorisé responsive",
+    "Panneau de Paramètres Système & Diagnostics",
+    "Mises à jour automatiques en arrière-plan",
+    "Boutons Vérifier et Forcer la mise à jour",
+    "Onboarding avec mentions légales et clause de non-responsabilité",
+    "Visite guidée interactive contextuelle et infobulles",
+    "Thème Clair complet optimisé",
+    "Bouton et guide d'installation PWA tous écrans"
+  ]
+}

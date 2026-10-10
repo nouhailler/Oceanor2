@@ -39,6 +39,41 @@ Afin de placer le sens des données avant la technicité, la page d'accueil suit
      - *Le réchauffement transforme les milieux marins* (canicules marines, stress corallien, migrations écologiques).
 4. **04 — EXPLORER LES DONNÉES : Plongez dans les observations**
    - Console interactive avec sélecteurs de région et de période, graphique Canvas Retina haute précision et fiches méthodologiques.
+   - **Panneau d'interprétation climatique contextualisé (« Que signifie cette observation ? »)** inséré directement au-dessus du graphique pour traduire les chiffres en sens scientifique et climatique.
+
+### 1.4 Module d'Interprétation Contextualisée (« Que signifie cette observation ? »)
+Pour transformer Oceanor d'un tableau de bord de mesures en un véritable outil d'explication scientifique, le panneau d'interprétation réalise les analyses dynamiques suivantes :
+1. **Diagnostic d'anomalie instantanée** :
+   - Qualification verbale automatique (*Forte anomalie chaude*, *Une eau plus chaude que la normale*, *Une température proche de la normale*, *Une eau plus froide que la normale*, *Forte anomalie froide*).
+   - Explication didactique de l'écart mesuré par rapport à la normale 1991–2020 et rappel des conditions requises pour une canicule marine officielle (persistance au-delà du 90ᵉ percentile).
+2. **Analyse de tendance statistique pluriannuelle** :
+   - Régression linéaire en temps réel sur la série temporelle affichée (calcul de la pente en °C / décennie et du coefficient de détermination $R^2$).
+   - **Distinction explicite d'échelle temporelle** : les fenêtres courtes (< 90-120 jours) sont explicitement signalées comme des fluctuations météorologiques à court terme ne pouvant pas être extrapolées en tendance séculaire.
+3. **Statut et traçabilité de la mesure** :
+   - Identification immédiate du flux : télémesure en direct NOAA OISST v2.1, cache local du navigateur, ou modèle statistique de secours (clairement signalé pour éviter toute ambiguïté).
+4. **Références et liens scientifiques** :
+   - Citations directes du Service océanique national de la NOAA (NOS / NCEI) et de l'Organisation Météorologique Mondiale (OMM).
+   - Accès direct vers les entrées correspondantes de l'Encyclopédie Climat intégrée.
+
+### 1.5 Écosystème Système & Navigation par Catégories (v2.6.0)
+Pour parachever l'expérience utilisateur et assurer une pérennité logicielle de qualité industrielle, la version 2.6.0 introduit :
+1. **Menu Hamburger Catégorisé** : Structuration complète en 6 domaines fonctionnels (Parcours, Régions, Périodes, Outils & Exports, Savoirs & Pédagogie, Système).
+2. **Module de Paramètres Système & Gestion des Versions** :
+   - Suivi en direct du build de production et de sa date de release.
+   - Enregistrement horodaté de la dernière vérification effectuée.
+   - Bouton d'interrogation manuelle et bouton de **mise à jour forcée** (dé-enregistrement SW et vidage CacheStorage).
+   - Diagnostic de l'état du réseau et outil de purge ciblée du cache de données.
+3. **Mises à Jour Automatiques en Arrière-Plan** (`useAppUpdater`) :
+   - Polling périodique discret toutes les 15 minutes + écoute de l'événement `visibilitychange`.
+   - Toast d'alerte non-bloquant informant de la disponibilité d'une nouvelle version prête à être activée.
+4. **Onboarding Légal & Clause de Non-Responsabilité** (`LegalOnboardingModal`) :
+   - Dégagement formel de responsabilité de l'auteur quant aux décisions opérationnelles pouvant découler des données affichées.
+   - Confirmation de la vocation strictement pédagogique et scientifique de l'application.
+   - Consentement conservé localement dans le navigateur.
+5. **Visite Guidée Interactive Contextuelle** (`ContextualTour`) :
+   - Parcours en 5 étapes avec défilement automatique vers les composants cibles (Menu Hamburger, Métriques, Contrôles, Interprétation, Graphique Canvas).
+6. **Support d'Installation PWA sur Tous Écrans** (`InstallAppModal`) :
+   - Gestion des environnements Chrome, Firefox, Safari iOS et Android pour une mise sur l'écran d'accueil sans friction.
 
 ---
 
@@ -140,11 +175,21 @@ Contrairement aux conventions cartographiques standards WGS84 qui expriment les 
   $$\text{longitude}_{\text{ERDDAP}} = \text{lon} < 0 \ ? \ (\text{lon} + 360) : \text{lon}$$
 - L'omission de cette conversion entraînait historiquement des erreurs HTTP 404 immédiates renvoyées par le serveur de la NOAA.
 
-### 5.2 Échantillonnage Adaptatif (Stride)
-Télécharger l'intégralité des cellules de grille quotidiennes sur 5 ou 10 ans représente plusieurs gigaoctets de données matricielles. Oceanor utilise un paramètre de **stride spatial et temporel** dynamique :
-- Sur 30 jours : pas quotidien, résolution spatiale fine.
-- Sur 5 ans / 10 ans : pas temporel de 7 jours, stride spatial de 4 à 8 points de grille.
-Cette optimisation divise le payload réseau par 100 et garantit des requêtes sous les 2 secondes.
+### 5.2 Échantillonnage Adaptatif (Indices de Grille 0.25°)
+Télécharger l'intégralité des cellules de grille quotidiennes sur 5 ou 10 ans représente plusieurs gigaoctets de données matricielles. La grille NOAA OISST v2.1 possède une résolution spatiale native de **0.25° de latitude et longitude**.
+- **Attention au paramètre Stride dans ERDDAP** : dans la syntaxe ERDDAP `[(lat0):stride:(lat1)]`, `stride` s'applique aux **indices de cellules** de la grille, et non directement aux degrés géographiques.
+  - Un stride de 2 = $2 \times 0.25^\circ = 0.5^\circ$ d'espacement.
+  - Un stride de 4 = $4 \times 0.25^\circ = 1.0^\circ$ d'espacement.
+  - Un stride de 8 = $8 \times 0.25^\circ = 2.0^\circ$ d'espacement.
+- **Stratégie adaptative** (`getOptimalSpatialStride`) :
+  - Pour les zones à faible extension latitudinale (ex: Niño 3.4 : $5^\circ\text{S} - 5^\circ\text{N}$, étendue de $10^\circ$), Oceanor utilise un stride de 2 ($0.5^\circ$) ou 4 ($1.0^\circ$) pour maintenir une densité de points robuste.
+  - Pour les zones vastes ou globales ($60^\circ\text{S} - 60^\circ\text{N}$), un stride de 4 ($1.0^\circ$) à 8 ($2.0^\circ$) est appliqué selon la durée temporelle choisie pour respecter les plafonds de bande passante.
+
+### 5.3 Correction Surfacique par Cosinus de la Latitude
+Sur une grille latitude-longitude régulière, la surface géographique d'une cellule diminue proportionnellement au cosinus de la latitude ($\cos(\phi)$). À $60^\circ$ de latitude, la surface d'une maille est deux fois plus petite qu'à l'équateur ($\cos(60^\circ) = 0.5$).
+Pour obtenir une moyenne spatiale exacte (notamment pour l'Océan Global), l'agrégation tabulaire (`parseAndAggregateErddap`) applique une pondération surfacique :
+$$\bar{T} = \frac{\sum_{i} T_i \cdot \cos(\text{lat}_i)}{\sum_{i} \cos(\text{lat}_i)}$$
+Cette correction élimine le biais de sur-représentation des hautes latitudes et valide les moyennes calculées contre les séries de référence de la NOAA.
 
 ---
 

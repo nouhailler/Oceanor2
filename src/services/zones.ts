@@ -94,31 +94,60 @@ export const TIME_RANGES: Record<string, TimeRangeOption> = {
     label: '1 an',
     days: 365,
     stepDays: 3,
-    spatialStride: 4,
-    description: 'Évolution sur les 12 derniers mois (résolution 3 jours)'
+    spatialStride: 4, // Indice de grille NOAA (résolution native 0.25°) : stride 4 = 1.0° de résolution spatiale
+    description: 'Évolution sur les 12 derniers mois (résolution 3 jours, maille 1.0°)'
   },
   '5years': {
     id: '5years',
     label: '5 ans',
     days: 365 * 5,
     stepDays: 7,
-    spatialStride: 6,
-    description: 'Cycle quinquennal complet (résolution hebdomadaire)'
+    spatialStride: 4, // stride 4 = 1.0° de résolution spatiale
+    description: 'Cycle quinquennal complet (résolution hebdomadaire, maille 1.0°)'
   },
   '10years': {
     id: '10years',
     label: '10 ans',
     days: 365 * 10,
     stepDays: 14,
-    spatialStride: 8,
-    description: 'Tendance décennale (résolution bi-hebdomadaire)'
+    spatialStride: 6, // stride 6 = 1.5° de résolution spatiale
+    description: 'Tendance décennale (résolution bi-hebdomadaire, maille 1.5°)'
   },
   all: {
     id: 'all',
     label: 'Historique',
     days: null,
     stepDays: 30,
-    spatialStride: 10,
-    description: 'Série chronologique NOAA OISST v2.1 complète depuis 1982 (résolution mensuelle)'
+    spatialStride: 8, // stride 8 = 2.0° de résolution spatiale
+    description: 'Série chronologique NOAA OISST v2.1 complète depuis 1982 (résolution mensuelle, maille 2.0°)'
   }
 };
+
+/**
+ * Calcule le pas d'échantillonnage optimal (en nombre d'indices de grille 0.25°)
+ * adapté à l'étendue géographique de la zone et à la durée de la série.
+ * Pour les zones resserrées (ex: Niño 3.4 : 10° latitude), un pas de 2 à 4 garantit
+ * une densité suffisante de mailles. Pour les zones globales, un pas de 4 à 8
+ * préserve la fidélité statistique tout en respectant les limites de taille ERDDAP.
+ */
+export function getOptimalSpatialStride(zoneId: string, timeRangeId: string): number {
+  const zone = ZONES[zoneId] || ZONES.nino34;
+  const latSpan = Math.abs(zone.lat[1] - zone.lat[0]);
+  const lonSpan = Math.abs(zone.lon[1] - zone.lon[0]);
+
+  // Si petite zone (ex: Niño 3.4, 10° lat x 50° lon) : pas serré (stride 2 = 0.5° ou 4 = 1.0°)
+  if (latSpan <= 15) {
+    return timeRangeId === 'all' ? 4 : 2; // 0.5° (2 mailles) pour séries courtes/moyennes
+  }
+
+  // Zone moyenne (ex: Pacifique Tropical, 40° lat)
+  if (latSpan <= 40) {
+    return timeRangeId === 'all' ? 6 : 4; // 1.0° (4 mailles)
+  }
+
+  // Zone globale ou très large (ex: Océan Global 60°S-60°N)
+  if (timeRangeId === '1year') return 4; // 1.0°
+  if (timeRangeId === '5years') return 6; // 1.5°
+  return 8; // 2.0° pour 10 ans et historique complet
+}
+

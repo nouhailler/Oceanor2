@@ -1,7 +1,8 @@
 import React from 'react';
-import { GeographicZone, TimeRangeOption, SSTDataPoint } from '../types';
+import { GeographicZone, TimeRangeOption, SSTDataPoint, OceanMetrics } from '../types';
 import { SectionHeader } from './SectionHeader';
 import { Controls } from './Controls';
+import { ClimateInterpretationPanel } from './ClimateInterpretationPanel';
 import { OceanChart } from './OceanChart';
 import { InfoTooltip } from './InfoTooltip';
 import { Database, Globe, Compass, Shield } from 'lucide-react';
@@ -18,10 +19,12 @@ interface DataExplorerSectionProps {
   dataSource: 'live' | 'cache' | 'fallback';
   lastUpdated: string | null;
   data: SSTDataPoint[];
+  metrics: OceanMetrics;
   currentZoneConfig: GeographicZone;
   currentTimeConfig: TimeRangeOption;
   isOffline: boolean;
   theme: 'dark' | 'light';
+  onOpenEncyclopedia?: (termId?: string) => void;
 }
 
 export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
@@ -36,10 +39,12 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
   dataSource,
   lastUpdated,
   data,
+  metrics,
   currentZoneConfig,
   currentTimeConfig,
   isOffline,
-  theme
+  theme,
+  onOpenEncyclopedia
 }) => {
   return (
     <section id="section-04" className="mb-14 scroll-mt-20">
@@ -63,7 +68,19 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
         lastUpdated={lastUpdated}
       />
 
-      {/* 2. Graphique Canvas interactif Haute Précision */}
+      {/* 2. Panneau d'interprétation climatique contextualisé : « Que signifie cette observation ? » */}
+      <ClimateInterpretationPanel
+        data={data}
+        metrics={metrics}
+        zone={currentZoneConfig}
+        timeRange={currentTimeConfig}
+        dataSource={dataSource}
+        lastUpdated={lastUpdated}
+        loading={loading}
+        onOpenEncyclopedia={onOpenEncyclopedia}
+      />
+
+      {/* 3. Graphique Canvas interactif Haute Précision */}
       <OceanChart
         data={data}
         zone={currentZoneConfig}

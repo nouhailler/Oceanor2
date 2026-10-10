@@ -1,5 +1,5 @@
 import { SSTDataPoint } from '../types';
-import { ZONES, TIME_RANGES } from './zones';
+import { ZONES, TIME_RANGES, getOptimalSpatialStride } from './zones';
 import { generateRealisticTimeSeries } from './datasetFallback';
 
 const NOAA_BASE_URL = 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.json';
@@ -15,7 +15,12 @@ export interface FetchResult {
 }
 
 /**
- * Construit l'URL ERDDAP avec longitudes en degrés Est (0 - 360°) et échantillonnage adapté
+ * Construit l'URL ERDDAP avec longitudes en degrés Est (0 - 360°) et échantillonnage adapté.
+ * Le pas spatial (stride) s'applique aux indices de grille de 0.25° :
+ * stride = 2 -> maille 0.5°
+ * stride = 4 -> maille 1.0°
+ * stride = 6 -> maille 1.5°
+ * stride = 8 -> maille 2.0°
  */
 export function buildErddapQueryUrl(
   variable: 'sst' | 'anom',
@@ -24,6 +29,7 @@ export function buildErddapQueryUrl(
 ): string {
   const zone = ZONES[zoneId] || ZONES.nino34;
   const timeRange = TIME_RANGES[timeRangeId] || TIME_RANGES['5years'];
+  const stride = getOptimalSpatialStride(zoneId, timeRangeId);
 
   // Latence de 18 jours sur le jeu final NOAA OISST v2.1
   const end = new Date();
@@ -47,14 +53,16 @@ export function buildErddapQueryUrl(
   const timeEnd = formatDate(end);
 
   const timeConstraint = `[(${timeStart}):${timeRange.stepDays}:(${timeEnd})]`;
-  const latConstraint = `[(${zone.lat[0]}):${timeRange.spatialStride}:(${zone.lat[1]})]`;
-  const lonConstraint = `[(${zone.lon[0]}):${timeRange.spatialStride}:(${zone.lon[1]})]`;
+  const latConstraint = `[(${zone.lat[0]}):${stride}:(${zone.lat[1]})]`;
+  const lonConstraint = `[(${zone.lon[0]}):${stride}:(${zone.lon[1]})]`;
 
   return `${NOAA_BASE_URL}?${variable}${timeConstraint}[(0.0)]${latConstraint}${lonConstraint}`;
 }
 
 /**
  * Effectue l'agrégation spatiale sur une réponse tabulaire ERDDAP
+ * avec pondération par le cosinus de la latitude (surface sphérique réelle des cellules).
+ * Cela évite la sur-représentation des hautes latitudes par rapport aux zones équatoriales.
  */
 function parseAndAggregateErddap(json: any, variableName: string): Map<string, number> {
   const result = new Map<string, number>();
@@ -64,32 +72,46 @@ function parseAndAggregateErddap(json: any, variableName: string): Map<string, n
 
   const { columnNames, rows } = json.table;
   const timeIdx = columnNames.indexOf('time');
+  const latIdx = columnNames.findIndex((c: string) => c.toLowerCase().includes('lat'));
   const valIdx = columnNames.findIndex((c: string) => c.toLowerCase().includes(variableName));
 
   if (timeIdx === -1 || valIdx === -1) {
     return result;
   }
 
-  const dayBuckets = new Map<string, number[]>();
+  // Buckets journaliers : somme pondérée et somme des poids
+  const dayBuckets = new Map<string, { sumWeighted: number; sumWeight: number }>();
 
   for (const row of rows) {
     const timeStr = row[timeIdx];
     const val = row[valIdx];
     if (val === null || val === undefined || isNaN(val)) continue;
 
+    // Calcul de la pondération cosinus(latitude)
+    // À l'équateur (0°), cos = 1.0. À 60°, cos = 0.5.
+    let weight = 1.0;
+    if (latIdx !== -1) {
+      const latVal = Number(row[latIdx]);
+      if (!isNaN(latVal)) {
+        weight = Math.max(0.0001, Math.cos((latVal * Math.PI) / 180));
+      }
+    }
+
     const dayKey = timeStr.substring(0, 10);
     let bucket = dayBuckets.get(dayKey);
     if (!bucket) {
-      bucket = [];
+      bucket = { sumWeighted: 0, sumWeight: 0 };
       dayBuckets.set(dayKey, bucket);
     }
-    bucket.push(val);
+    bucket.sumWeighted += val * weight;
+    bucket.sumWeight += weight;
   }
 
-  for (const [dayKey, values] of dayBuckets.entries()) {
-    const sum = values.reduce((a, b) => a + b, 0);
-    const avg = Number((sum / values.length).toFixed(2));
-    result.set(dayKey, avg);
+  for (const [dayKey, bucket] of dayBuckets.entries()) {
+    if (bucket.sumWeight > 0) {
+      const avg = Number((bucket.sumWeighted / bucket.sumWeight).toFixed(2));
+      result.set(dayKey, avg);
+    }
   }
 
   return result;

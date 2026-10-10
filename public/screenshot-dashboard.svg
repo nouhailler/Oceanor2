@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="chartWave" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="accentCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fond général sombre -->
+  <rect width="1200" height="680" fill="url(#bgGrad)"/>
+
+  <!-- Barre supérieure / Header -->
+  <rect x="0" y="0" width="1200" height="64" fill="#0b1120" stroke="#1e293b" stroke-width="1"/>
+  
+  <!-- Logo & Titre Header -->
+  <rect x="32" y="16" width="32" height="32" rx="8" fill="url(#accentCyan)"/>
+  <path d="M 38 34 C 42 30, 46 30, 50 33 C 54 36, 58 35, 60 32" stroke="#ffffff" stroke-width="2" fill="none"/>
+  <text x="74" y="37" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto" font-size="16" font-weight="bold">Oceanor</text>
+  <rect x="146" y="24" width="70" height="18" rx="9" fill="#083344" stroke="#0e7490" stroke-width="1"/>
+  <text x="156" y="37" fill="#67e8f9" font-family="monospace" font-size="10">OISST v2.1</text>
+
+  <!-- Navigation items -->
+  <text x="500" y="37" fill="#94a3b8" font-family="sans-serif" font-size="12">01 · Intro</text>
+  <text x="580" y="37" fill="#94a3b8" font-family="sans-serif" font-size="12">02 · Observé</text>
+  <text x="680" y="37" fill="#94a3b8" font-family="sans-serif" font-size="12">03 · Climat</text>
+  <rect x="770" y="22" width="120" height="24" rx="6" fill="#083344"/>
+  <text x="782" y="38" fill="#38bdf8" font-family="sans-serif" font-size="12" font-weight="600">04 · Explorer</text>
+
+  <!-- Header Actions -->
+  <rect x="990" y="20" width="86" height="26" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="1002" y="37" fill="#38bdf8" font-family="sans-serif" font-size="11">Encyclopédie</text>
+  <rect x="1088" y="20" width="80" height="26" rx="6" fill="#0284c7"/>
+  <text x="1102" y="37" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold">Installer</text>
+
+  <!-- Métriques (Section 02) -->
+  <g transform="translate(32, 88)">
+    <!-- Carte 1 : Température -->
+    <rect x="0" y="0" width="265" height="100" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#94a3b8" font-family="sans-serif" font-size="11" font-weight="600">TEMPÉRATURE DE SURFACE</text>
+    <text x="20" y="66" fill="#ffffff" font-family="monospace" font-size="28" font-weight="bold">27,84 °C</text>
+    <text x="20" y="86" fill="#38bdf8" font-family="sans-serif" font-size="10">Zone Niño 3.4 (Pacifique Eq.)</text>
+
+    <!-- Carte 2 : Écart à la normale -->
+    <rect x="285" y="0" width="265" height="100" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="305" y="28" fill="#94a3b8" font-family="sans-serif" font-size="11" font-weight="600">ÉCART À LA NORMALE</text>
+    <text x="305" y="66" fill="#fb7185" font-family="monospace" font-size="28" font-weight="bold">+1,18 °C</text>
+    <text x="305" y="86" fill="#f43f5e" font-family="sans-serif" font-size="10">Anomalie chaude modérée</text>
+
+    <!-- Carte 3 : Tendance -->
+    <rect x="570" y="0" width="265" height="100" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="590" y="28" fill="#94a3b8" font-family="sans-serif" font-size="11" font-weight="600">ÉVOLUTION SUR 30J</text>
+    <text x="590" y="66" fill="#38bdf8" font-family="monospace" font-size="28" font-weight="bold">+0,42 °C</text>
+    <text x="590" y="86" fill="#64748b" font-family="sans-serif" font-size="10">Variation sur 30 jours glissants</text>
+
+    <!-- Carte 4 : Climatologie -->
+    <rect x="855" y="0" width="280" height="100" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <text x="875" y="28" fill="#94a3b8" font-family="sans-serif" font-size="11" font-weight="600">RÉFÉRENCE CLIMATIQUE</text>
+    <text x="875" y="66" fill="#e2e8f0" font-family="monospace" font-size="28" font-weight="bold">26,66 °C</text>
+    <text x="875" y="86" fill="#64748b" font-family="sans-serif" font-size="10">Moyenne trentenaire OMM 1991–2020</text>
+  </g>
+
+  <!-- Panneau d'interprétation « Que signifie cette observation ? » -->
+  <g transform="translate(32, 206)">
+    <rect x="0" y="0" width="1136" height="110" rx="14" fill="#0c1a2e" stroke="#0284c7" stroke-width="1.5"/>
+    <circle cx="28" cy="28" r="10" fill="#0284c7"/>
+    <text x="24" y="32" fill="#ffffff" font-family="sans-serif" font-size="12" font-weight="bold">?</text>
+    <text x="48" y="32" fill="#ffffff" font-family="sans-serif" font-size="14" font-weight="bold">Que signifie cette observation ? · Décryptage climatique contextualisé</text>
+    <rect x="940" y="18" width="176" height="22" rx="11" fill="#064e3b" stroke="#059669" stroke-width="1"/>
+    <text x="954" y="33" fill="#6ee7b7" font-family="sans-serif" font-size="10">Données certifiées NOAA OISST</text>
+
+    <!-- Explications 3 colonnes -->
+    <text x="48" y="62" fill="#38bdf8" font-family="sans-serif" font-size="11" font-weight="bold">1. ÉVALUATION DE L'ÉCART THERMIQUE</text>
+    <text x="48" y="78" fill="#cbd5e1" font-family="sans-serif" font-size="10.5">La température mesurée est supérieure de +1,18 °C à la normale 1991–2020.</text>
+    <text x="48" y="94" fill="#94a3b8" font-family="sans-serif" font-size="10">Indicateur d'une anomalie chaude notable dans le Pacifique équatorial.</text>
+
+    <text x="430" y="62" fill="#f43f5e" font-family="sans-serif" font-size="11" font-weight="bold">2. LIEN AVEC LE CLIMAT GLOBAL</text>
+    <text x="430" y="78" fill="#cbd5e1" font-family="sans-serif" font-size="10.5">Dans la zone Niño 3.4, une anomalie positive persistante caractérise une phase El Niño.</text>
+    <text x="430" y="94" fill="#94a3b8" font-family="sans-serif" font-size="10">Absorbe et redistribue la chaleur atmosphérique globale.</text>
+
+    <text x="820" y="62" fill="#a78bfa" font-family="sans-serif" font-size="11" font-weight="bold">3. ÉCHELLE TEMPORELLE & TENDANCE</text>
+    <text x="820" y="78" fill="#cbd5e1" font-family="sans-serif" font-size="10.5">Fenêtre d'observation 5 ans : pente +0,26 °C / décennie.</text>
+    <text x="820" y="94" fill="#94a3b8" font-family="sans-serif" font-size="10">Distingue variabilité interannuelle et réchauffement de fond.</text>
+  </g>
+
+  <!-- Graphique Canvas interactif -->
+  <g transform="translate(32, 332)">
+    <rect x="0" y="0" width="1136" height="300" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1.5"/>
+    
+    <!-- Contrôles du graphique -->
+    <text x="24" y="32" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="bold">Graphique Bi-axial Haute Résolution · Température SST (°C) & Anomalie (°C)</text>
+    
+    <!-- Lignes de grille -->
+    <line x1="60" y1="60" x2="1080" y2="60" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4"/>
+    <line x1="60" y1="120" x2="1080" y2="120" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4"/>
+    <line x1="60" y1="180" x2="1080" y2="180" stroke="#334155" stroke-width="1"/>
+    <line x1="60" y1="240" x2="1080" y2="240" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4"/>
+
+    <!-- Labels axe Y -->
+    <text x="45" y="64" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="end">29.0°C</text>
+    <text x="45" y="124" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="end">28.0°C</text>
+    <text x="45" y="184" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="end">27.0°C</text>
+    <text x="45" y="244" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="end">26.0°C</text>
+
+    <text x="1095" y="64" fill="#fb7185" font-family="monospace" font-size="10">+2.0°C</text>
+    <text x="1095" y="124" fill="#fb7185" font-family="monospace" font-size="10">+1.0°C</text>
+    <text x="1095" y="184" fill="#94a3b8" font-family="monospace" font-size="10">0.0°C</text>
+    <text x="1095" y="244" fill="#38bdf8" font-family="monospace" font-size="10">-1.0°C</text>
+
+    <!-- Zone d'anomalie colorée -->
+    <path d="M 60 180 C 140 160, 200 130, 280 150 C 360 170, 420 210, 500 200 C 580 190, 640 140, 720 120 C 800 100, 880 140, 960 110 C 1020 90, 1060 130, 1080 140 L 1080 180 L 60 180 Z" fill="#f43f5e" fill-opacity="0.12"/>
+
+    <!-- Courbe d'anomalie (rose/rouge) -->
+    <path d="M 60 180 C 140 160, 200 130, 280 150 C 360 170, 420 210, 500 200 C 580 190, 640 140, 720 120 C 800 100, 880 140, 960 110 C 1020 90, 1060 130, 1080 140" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+
+    <!-- Courbe SST (Cyan) -->
+    <path d="M 60 195 C 140 180, 200 155, 280 170 C 360 190, 420 225, 500 215 C 580 205, 640 165, 720 145 C 800 125, 880 160, 960 135 C 1020 120, 1060 150, 1080 155" fill="none" stroke="#38bdf8" stroke-width="3"/>
+
+    <!-- Ligne de référence Climatologique 1991-2020 -->
+    <path d="M 60 180 C 200 182, 400 178, 600 180 C 800 182, 1000 179, 1080 180" fill="none" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1.5"/>
+
+    <!-- Tooltip interactif hover simulé -->
+    <g transform="translate(720, 90)">
+      <circle cx="0" cy="55" r="5" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+      <rect x="-70" y="-10" width="140" height="50" rx="8" fill="#0284c7" filter="drop-shadow(0px 4px 10px rgba(0,0,0,0.5))"/>
+      <text x="0" y="8" fill="#ffffff" font-family="sans-serif" font-size="10" font-weight="bold" text-anchor="middle">15 Août 2024</text>
+      <text x="0" y="24" fill="#e0f2fe" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">SST: 28.6°C (+1.4°C)</text>
+    </g>
+
+    <!-- Axe X temps -->
+    <text x="120" y="280" fill="#64748b" font-family="monospace" font-size="10">2021</text>
+    <text x="360" y="280" fill="#64748b" font-family="monospace" font-size="10">2022</text>
+    <text x="600" y="280" fill="#64748b" font-family="monospace" font-size="10">2023</text>
+    <text x="840" y="280" fill="#64748b" font-family="monospace" font-size="10">2024</text>
+    <text x="1040" y="280" fill="#64748b" font-family="monospace" font-size="10">2025-2026</text>
+  </g>
+</svg>

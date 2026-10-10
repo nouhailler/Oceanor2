@@ -5,6 +5,93 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [2.6.1] — 2026-10-10
+
+### 🔬 Corrigé & Amélioré — Échantillonnage Spatial NOAA & Stabilité Cloudflare Pages
+- **Correction de l'échantillonnage spatial NOAA OISST v2.1** (`noaaService.ts`, `zones.ts`, `functions/api/data.ts`) :
+  - Distinction formelle entre les coordonnées géographiques et les **indices de grille** de la résolution native 0.25° de NOAA OISST v2.1.
+  - Stratégie d'échantillonnage adaptative par région et horizon temporel (`getOptimalSpatialStride`) :
+    - Pour les zones resserrées (ex: Niño 3.4 : 10° latitude), le pas spatial est resserré à 2 indices (maille de 0.5°) afin d'éviter la sous-densité de points de mesure.
+    - Pour les zones globales et étendues, utilisation d'un pas de 4 à 8 indices (1.0° à 2.0°) équilibrant précision statistique et débit réseau.
+  - **Intégration de la pondération par le cosinus de la latitude** ($\cos(\text{lat})$) dans le calcul des moyennes régionales et mondiales (`parseAndAggregateErddap`) :
+    - Correction de la diminution de surface des cellules avec la latitude (à 60°, une cellule a une surface deux fois moindre qu'à l'équateur).
+    - Les moyennes obtenues reflètent désormais fidèlement la moyenne surfacique réelle et sont validées contre les références officielles NOAA.
+- **Bouton & Console de Diagnostic 'Debug'** (`DebugModal.tsx`, `debugLogger.ts`, footer `App.tsx`) :
+  - Ajout d'un bouton « Debug » stylisé dans le pied de page (et dans le menu Hamburger sous *Système & Mentions Légales*) ouvrant une modale complète d'investigation.
+  - **Network Status** : connectivité `navigator.onLine`, type de connexion effective, mesure de latence HTTP en direct avec ping interactif.
+  - **Service Worker State** : statut d'enregistrement, présence de contrôleur, détection d'iFrame sandbox AI Studio, et bouton de purge immédiate des workers et caches.
+  - **Storage Quota** : quota Storage API (`navigator.storage.estimate()`), clés et taille de `localStorage` et `sessionStorage`.
+  - **Journal d'Erreurs & Runtime Logs** : ring buffer interceptant les exceptions `window.onerror`, rejets de promesses, `console.error` et avertissements avec détails techniques, traces de pile et fonction de copie du rapport de diagnostic.
+  - Boutons de secours et réinitialisation d'urgence intégrés dans `RootErrorBoundary` et dans la modale.
+- **Résolution de l'écran blanc & Déploiement Cloudflare Pages** :
+  - Résolution du conflit de dépendances amont `esbuild` vs `vite@8.3` via configuration stricte `.npmrc` (`legacy-peer-deps=true`).
+  - Suppression des dépendances redondantes provoquant des erreurs `ERESOLVE` lors du build automatisé Cloudflare Pages.
+  - Renforcement des contrôles de sécurité et des fallbacks React pour garantir l'affichage permanent sans écran blanc même en conditions réseau dégradées.
+
+---
+
+## [2.6.0] — 2026-10-09
+
+### 🚀 Ajouté — Navigation Catégorisée, Gestion Système & Onboarding Légal
+- **Menu Hamburger Catégorisé** (`HamburgerMenu.tsx`) :
+  - Tiroir latéral moderne responsive regroupant l'ensemble des fonctionnalités de l'application réparties en 6 catégories :
+    1. *Parcours & Sections du Dashboard* (01 Introduction, 02 Ce que l'on observe, 03 Comprendre le climat, 04 Explorer les données).
+    2. *Bassins Océaniques* (Niño 3.4, Océan Global, Atlantique Nord, Méditerranée, Pacifique Nord, Océan Austral).
+    3. *Échelles Temporelles* (30 jours, 1 an, 5 ans, 20 ans, Climatologie complète 1981–présent).
+    4. *Outils d'Analyse & Exports* (Panneau d'interprétation, Export CSV, Export image PNG, Rechargement NOAA).
+    5. *Savoirs & Pédagogie* (Encyclopédie & Glossaire, Méthodologie scientifique NOAA, Visite guidée).
+    6. *Système, Sécurité & Légal* (Paramètres système, Mentions légales, Installation PWA).
+  - Raccourcis directs en tête de tiroir pour la bascule de thème, les paramètres et l'installation.
+- **Panneau des Paramètres Système & Gestion des Versions** (`SystemSettingsModal.tsx`) :
+  - Affichage de la date de sortie officielle (`9 Octobre 2026`) et du numéro de version (`v2.6.0`).
+  - Affichage de la date et de l'heure de la dernière vérification effectuée avec mémorisation locale.
+  - Bouton **« Vérifier les mises à jour »** avec interrogation du Service Worker et de `version.json`.
+  - Bouton **« Forcer la mise à jour »** avec nettoyage complet des caches mémoire `CacheStorage`, dé-enregistrement des Service Workers obsolètes et rafraîchissement sans cache.
+  - Diagnostics d'exécution : connectivité réseau, statut du Service Worker, mémoire cache et bouton de purge des données locales.
+- **Système de Mises à Jour Automatiques en Arrière-Plan** (`useAppUpdater.ts`) :
+  - Vérification périodique en tâche de fond toutes les 15 minutes.
+  - Vérification automatique lors de la reprise de focus de l'application (`visibilitychange`) et lors du retour de la connectivité réseau (`online`).
+  - Toast de notification élégant (`UpdateNotificationToast.tsx`) permettant d'appliquer la mise à jour sans perdre son contexte.
+  - Interrupteur marche/arrêt de l'auto-update dans les paramètres système.
+- **Onboarding Légal & Clause de Non-Responsabilité** (`LegalOnboardingModal.tsx`) :
+  - Affichage obligatoire au premier lancement de l'application avec clause expresse de non-responsabilité (l'auteur et l'éditeur ne sauraient être tenus responsables de l'exactitude des données ou des décisions opérationnelles prises).
+  - Précisions sur la nature éducative, informative et de recherche des données fournies.
+  - Respect strict de la vie privée (aucune télémétrie ni traceur tiers, stockage purement local des préférences).
+  - Case d'engagement obligatoire et proposition d'enchainer sur la visite guidée.
+- **Visite Guidée Interactive Contextuelle** (`ContextualTour.tsx`) :
+  - Guide pas-à-pas en 5 étapes avec défilement fluide vers les sections ciblées et infobulles contextuelles enrichies.
+- **Bouton & Guide d'Installation de l'Application (PWA)** (`InstallAppModal.tsx`) :
+  - Bouton d'installation persistant dans le header et le menu hamburger.
+  - Support de l'installation native 1-clic pour navigateurs compatibles et guide pas-à-pas illustré pour iOS Safari et Desktop.
+- **Identité Visuelle & Documentation** :
+  - Création du logo officiel vectoriel d'Oceanor (`oceanor-logo.svg`).
+  - Capture d'écran haute définition vectorielle du tableau de bord (`screenshot-dashboard.svg`).
+  - Enrichissement complet du `README.md` avec logo, badges, capture d'écran, icônes et markdowns.
+
+---
+
+## [2.5.0] — 2026-10-09
+
+### 🎯 Ajouté & Révolution Fonctionnelle
+- **Module d'Interprétation Contextualisée : « Que signifie cette observation ? »** (`ClimateInterpretationPanel.tsx`) :
+  - Intégration d'un panneau d'interprétation scientifique et climatique en temps réel placé directement au-dessus du graphique principal de la section `04 — EXPLORER LES DONNÉES`.
+  - **Diagnostic immédiat de l'anomalie** :
+    - Qualification visuelle et sémantique adaptative (*Une eau plus chaude que la normale*, *Une eau plus froide que la normale*, *Une température proche de la normale*, ou *Forte anomalie*).
+    - Affichage proéminent de l'écart mesuré en °C avec rappel de la climatologie de référence 1991–2020 et date exacte du relevé.
+  - **Volet 1 : « Que signifie cette valeur ? »** :
+    - Déclenchement d'une explication didactique taillée sur mesure selon le signe et l'amplitude de l'anomalie.
+    - Distinction explicite entre une pulsation thermique passagère et les critères d'une canicule marine reconnue (≥ 90ᵉ percentile pendant 5 jours consécutifs).
+  - **Volet 2 : « Quel est le lien avec le climat ? »** :
+    - **Analyse statistique de régression linéaire en temps réel** : calcul de la pente en °C / décennie et du coefficient de détermination $R^2$ sur la série de données affichée.
+    - **Différenciation temporelle stricte** : signalement explicite des périodes courtes (< 90-120 jours) comme relevant de la météo/dynamique immédiate ne permettant pas de déduire une tendance séculaire.
+    - Identification des hausses ou baisses confirmées sur séries pluriannuelles et mise en perspective avec l'accumulation d'énergie dans l'océan superficiel.
+  - **Volet 3 : « Définitions et contexte scientifique » & Traçabilité** :
+    - Identification claire de la source (*Télémesure NOAA OISST v2.1 live*, *Cache local navigateur*, ou bannière d'alerte sans ambiguïté si *Modèle de secours statistique*).
+    - Liens de référence officiels vers le Service océanique national de la NOAA (NOS) et l'Organisation Météorologique Mondiale (OMM 1991–2020).
+    - Bouton d'action directe pour ouvrir l'Encyclopédie et le Glossaire Climatique intégrés.
+
+---
+
 ## [2.4.0] — 2026-10-09
 
 ### 🧭 Modifié & Amélioré

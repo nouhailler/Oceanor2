@@ -23,6 +23,14 @@ const TIME_RANGES: Record<string, { days: number | null; stepDays: number; spati
   all: { days: null, stepDays: 30, spatialStride: 10 }
 };
 
+const getOptimalSpatialStride = (latSpan: number, timeRangeId: string): number => {
+  if (latSpan <= 15) return timeRangeId === 'all' ? 4 : 2; // 0.5° (2 mailles)
+  if (latSpan <= 40) return timeRangeId === 'all' ? 6 : 4; // 1.0° (4 mailles)
+  if (timeRangeId === '1year') return 4; // 1.0°
+  if (timeRangeId === '5years') return 6; // 1.5°
+  return 8; // 2.0°
+};
+
 export async function onRequestGet(context: any): Promise<Response> {
   const url = new URL(context.request.url);
   const zoneId = url.searchParams.get('zoneId') || 'nino34';
@@ -30,6 +38,8 @@ export async function onRequestGet(context: any): Promise<Response> {
 
   const zone = ZONES[zoneId] || ZONES.nino34;
   const range = TIME_RANGES[timeRangeId] || TIME_RANGES['5years'];
+  const latSpan = Math.abs(zone.lat[1] - zone.lat[0]);
+  const stride = getOptimalSpatialStride(latSpan, timeRangeId);
 
   const end = new Date();
   end.setDate(end.getDate() - 18);
@@ -52,8 +62,8 @@ export async function onRequestGet(context: any): Promise<Response> {
   const timeEnd = formatDate(end);
 
   const timeConstraint = `[(${timeStart}):${range.stepDays}:(${timeEnd})]`;
-  const latConstraint = `[(${zone.lat[0]}):${range.spatialStride}:(${zone.lat[1]})]`;
-  const lonConstraint = `[(${zone.lon[0]}):${range.spatialStride}:(${zone.lon[1]})]`;
+  const latConstraint = `[(${zone.lat[0]}):${stride}:(${zone.lat[1]})]`;
+  const lonConstraint = `[(${zone.lon[0]}):${stride}:(${zone.lon[1]})]`;
 
   const erddapBase = 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.json';
   const sstUrl = `${erddapBase}?sst${timeConstraint}[(0.0)]${latConstraint}${lonConstraint}`;
@@ -82,25 +92,37 @@ export async function onRequestGet(context: any): Promise<Response> {
       if (!json?.table?.rows || !json?.table?.columnNames) return map;
       const { columnNames, rows } = json.table;
       const timeIdx = columnNames.indexOf('time');
+      const latIdx = columnNames.findIndex((c: string) => c.toLowerCase().includes('lat'));
       const valIdx = columnNames.findIndex((c: string) => c.toLowerCase().includes(varName));
       if (timeIdx === -1 || valIdx === -1) return map;
 
-      const buckets = new Map<string, number[]>();
+      const buckets = new Map<string, { sumWeighted: number; sumWeight: number }>();
       for (const row of rows) {
         const val = row[valIdx];
         if (val === null || val === undefined || isNaN(val)) continue;
+
+        let weight = 1.0;
+        if (latIdx !== -1) {
+          const latVal = Number(row[latIdx]);
+          if (!isNaN(latVal)) {
+            weight = Math.max(0.0001, Math.cos((latVal * Math.PI) / 180));
+          }
+        }
+
         const d = row[timeIdx].substring(0, 10);
         let b = buckets.get(d);
         if (!b) {
-          b = [];
+          b = { sumWeighted: 0, sumWeight: 0 };
           buckets.set(d, b);
         }
-        b.push(val);
+        b.sumWeighted += val * weight;
+        b.sumWeight += weight;
       }
 
-      for (const [d, vals] of buckets.entries()) {
-        const sum = vals.reduce((a, b) => a + b, 0);
-        map.set(d, Number((sum / vals.length).toFixed(2)));
+      for (const [d, b] of buckets.entries()) {
+        if (b.sumWeight > 0) {
+          map.set(d, Number((b.sumWeighted / b.sumWeight).toFixed(2)));
+        }
       }
       return map;
     };

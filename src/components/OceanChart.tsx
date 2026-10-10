@@ -376,7 +376,10 @@ export const OceanChart: React.FC<OceanChartProps> = ({
   const hoveredPoint = hoverIndex !== null && data[hoverIndex] ? data[hoverIndex] : null;
 
   return (
-    <div className="bg-white dark:bg-[#0b1220]/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl relative transition-colors">
+    <div
+      id="ocean-chart-container"
+      className="bg-white dark:bg-[#0b1220]/90 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl relative transition-colors"
+    >
       {/* Barre d'actions supérieure */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-200 dark:border-slate-800/60">
         <div>

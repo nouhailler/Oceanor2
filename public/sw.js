@@ -3,43 +3,25 @@
  * Compatible Cloudflare Pages & domaines racines (scope: /)
  */
 
-const CACHE_VERSION = 'oceanor-v2';
+const CACHE_VERSION = 'oceanor-v3-reset';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
-// Actifs critiques du shell de l'application
-const PRECACHE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/favicon.ico',
-  '/favicon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/apple-touch-icon.png'
-];
-
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('[SW] Pré-cache partiel:', err);
-      });
-    }).then(() => self.skipWaiting())
-  );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== STATIC_CACHE && key !== DATA_CACHE) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+      return Promise.all(keys.map((k) => caches.delete(k)));
+    }).then(() => {
+      // Si environnement Cloud Run / AI Studio, se désinscrire immédiatement
+      if (self.location.hostname.includes('run.app') || self.location.hostname === 'localhost') {
+        return self.registration.unregister();
+      }
+      return self.clients.claim();
+    })
   );
 });
 
@@ -47,8 +29,18 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Ignorer les requêtes non-GET et les extensions Chrome/dev
-  if (request.method !== 'GET' || url.protocol.startsWith('chrome-extension')) {
+  // Ignorer les requêtes non-GET, les extensions Chrome et l'environnement de développement Vite
+  if (
+    request.method !== 'GET' ||
+    url.protocol.startsWith('chrome-extension') ||
+    url.hostname === 'localhost' ||
+    url.hostname.includes('run.app') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/src') ||
+    url.pathname.startsWith('/node_modules') ||
+    url.searchParams.has('v') ||
+    url.searchParams.has('t')
+  ) {
     return;
   }
 
@@ -81,18 +73,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Actifs statiques & navigation (Stale-While-Revalidate ou Cache First)
+  // Actifs statiques & navigation (Stale-While-Revalidate avec fallback réseau sûr)
   event.respondWith(
     caches.match(request).then((cached) => {
-      const fetchPromise = fetch(request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const copy = networkResponse.clone();
-          caches.open(STATIC_CACHE).then((cache) => {
-            cache.put(request, copy);
-          });
-        }
-        return networkResponse;
-      }).catch(() => null);
+      const fetchPromise = fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(STATIC_CACHE).then((cache) => {
+              cache.put(request, copy);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => cached || new Response('Hors-ligne', { status: 503 }));
 
       return cached || fetchPromise;
     })
