@@ -85,6 +85,57 @@ export const ZONES: Record<string, GeographicZone> = {
       'Influe directement sur les hivers en Amérique du Nord, le régime de sécheresse en Californie et les écosystèmes halieutiques du saumon dans le Pacifique nord-est ("The Blob").',
     typicalRange: '13.0 °C à 21.0 °C',
     keyPhenomena: 'Oscillation Décennale du Pacifique (PDO), Événements "The Blob" (canicules marines extrêmes), Dépressions des Aléoutiennes'
+  },
+  mediterranean: {
+    id: 'mediterranean',
+    name: 'Mer Méditerranée',
+    shortName: 'Méditerranée',
+    ocean: 'Bassin Méditerranéen',
+    description: 'Mer semi-fermée sentinelle du réchauffement climatique mondial et haut-lieu de biodiversité marine.',
+    lat: [30, 46],
+    lon: [0, 36], // 0° à 36°E (du bassin occidental au bassin levantin)
+    displayLat: '30°N – 46°N',
+    displayLon: '0° – 36°E',
+    scientificSignificance:
+      'Véritable laboratoire climatique planétaire, la Méditerranée se réchauffe environ 20 % plus vite que la moyenne mondiale des océans. Son faible volume et son bassin resserré amplifient les canicules marines.',
+    climateImpact:
+      'Canicules marines répétées, prolifération d\'espèces tropicales invasives (méridionalisation), mortalité massive des herbiers de posidonie et renforcement des épisodes cévenols et méditerranéens à l\'automne.',
+    typicalRange: '13.5 °C à 27.5 °C',
+    keyPhenomena: 'Canicules marines extrêmes, Épisodes méditerranéens violents, Méridionalisation de la faune, Circulation thermohaline d\'eau profonde'
+  },
+  northSea: {
+    id: 'northSea',
+    name: 'Mer du Nord',
+    shortName: 'Mer du Nord',
+    ocean: 'Atlantique Nord-Est',
+    description: 'Mer bordière tempérée froide du nord-ouest de l\'Europe, de la Manche aux fjords de Norvège.',
+    lat: [51, 62],
+    lon: [0, 10], // 0° à 10°E
+    displayLat: '51°N – 62°N',
+    displayLon: '0° – 10°E',
+    scientificSignificance:
+      'Bassin d\'eaux peu profondes très brassé par les marées et les tempêtes boréales. Zone charnière pour la régulation thermique de l\'Europe du Nord-Ouest et les échanges avec l\'Atlantique.',
+    climateImpact:
+      'Réchauffement accéléré poussant les populations de morue et de poissons d\'eau froide vers le nord, acidification marine et modification du régime des tempêtes hivernales européennes.',
+    typicalRange: '5.5 °C à 18.0 °C',
+    keyPhenomena: 'Migration septentrionale des stocks halieutiques, Tempêtes hivernales de mer du Nord, Vagues de chaleur marines estivales'
+  },
+  southernOcean: {
+    id: 'southernOcean',
+    name: 'Océan Austral (50°S – 70°S)',
+    shortName: 'Océan Austral',
+    ocean: 'Océan Austral Circumpolaire',
+    description: 'Immense ceinture océanique encerclant l\'Antarctique, moteur du grand tapis roulant mondial.',
+    lat: [-70, -50],
+    lon: [0.125, 359.875],
+    displayLat: '70°S – 50°S',
+    displayLon: '0° – 360°',
+    scientificSignificance:
+      'L\'Océan Austral absorbe à lui seul environ 40 % de l\'excédent de CO2 capté par les océans et plus des deux tiers de la chaleur anthropique mondiale grâce au puissant Courant Circumpolaire Antarctique.',
+    climateImpact:
+      'L\'élévation de sa température fragilise la banquise côtière antarctique, accélère la fonte basale des plateformes de glace glaciaires et perturbe la formation des eaux profondes très denses.',
+    typicalRange: '-1.5 °C à 6.0 °C',
+    keyPhenomena: 'Courant Circumpolaire Antarctique (ACC), Puits mondial de carbone et de chaleur, Formation d\'eau de fond antarctique (AABW)'
   }
 };
 

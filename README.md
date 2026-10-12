@@ -114,12 +114,14 @@ Situé juste au-dessus du graphique interactif, ce module apporte la réponse au
 
 | Zone | Région | Coordonnées | Intérêt Climatique |
 | :--- | :--- | :--- | :--- |
-| **Niño 3.4** | Pacifique Équatorial | $5^\circ\text{N}-5^\circ\text{S}, 170^\circ\text{W}-120^\circ\text{W}$ | Indice mondial officiel pour le suivi d'El Niño / La Niña |
-| **Océan Global** | 60°S à 60°N | $60^\circ\text{S}-60^\circ\text{N}, 0^\circ\text{E}-360^\circ\text{E}$ | Indicateur global du bilan thermique de la Terre |
-| **Atlantique Nord** | Bassin Nord | $20^\circ\text{N}-60^\circ\text{N}, 80^\circ\text{W}-0^\circ\text{E}$ | Moteur de la circulation thermohaline et de la météo européenne |
-| **Méditerranée** | Bassin fermé | $30^\circ\text{N}-46^\circ\text{N}, 6^\circ\text{W}-36^\circ\text{E}$ | Mer semi-fermée très sensible aux canicules marines extrêmes |
-| **Pacifique Nord** | Bassin tempéré | $20^\circ\text{N}-60^\circ\text{N}, 120^\circ\text{E}-110^\circ\text{W}$ | Oscillation Décennale du Pacifique (ODP / PDO) |
-| **Océan Austral** | Hautes latitudes | $50^\circ\text{S}-70^\circ\text{S}, 0^\circ\text{E}-360^\circ\text{E}$ | Puits de carbone et d'énergie thermique majeur |
+| **Niño 3.4** | Pacifique Équatorial | $5^\circ\text{S}-5^\circ\text{N}, 170^\circ\text{W}-120^\circ\text{W}$ | Indice mondial officiel pour le suivi d'El Niño / La Niña (ONI) |
+| **Océan Global** | 60°S à 60°N | $60^\circ\text{S}-60^\circ\text{N}, 0^\circ\text{E}-360^\circ\text{E}$ | Thermomètre planétaire du réchauffement et bilan thermique global |
+| **Atlantique Nord** | Bassin Nord | $0^\circ\text{N}-60^\circ\text{N}, 80^\circ\text{W}-0^\circ\text{E}$ | Moteur de l'AMOC, canicules marines et genèse cyclonique |
+| **Pacifique Tropical** | Bassin tropical étendu | $20^\circ\text{S}-20^\circ\text{N}, 180^\circ\text{E}-80^\circ\text{W}$ | Grand réservoir thermique Indo-Pacifique et circulation de Walker |
+| **Pacifique Nord** | Bassin boréal | $0^\circ\text{N}-60^\circ\text{N}, 180^\circ\text{E}-100^\circ\text{W}$ | Oscillation Décennale du Pacifique (PDO) et canicules "The Blob" |
+| **Mer Méditerranée** | Bassin semi-fermé | $30^\circ\text{N}-46^\circ\text{N}, 0^\circ\text{E}-360^\circ\text{E}$ ($0^\circ-36^\circ\text{E}$) | Sentinelle climatique se réchauffant 20% plus vite que la moyenne |
+| **Mer du Nord** | Bassin bordier tempéré | $51^\circ\text{N}-62^\circ\text{N}, 0^\circ\text{E}-10^\circ\text{E}$ | Écosystèmes halieutiques froids, vagues de chaleur boréales |
+| **Océan Austral** | Hautes latitudes antarctiques | $70^\circ\text{S}-50^\circ\text{S}, 0^\circ\text{E}-360^\circ\text{E}$ | Principal puits mondial d'absorption de CO2 et de chaleur |
 
 ---
 

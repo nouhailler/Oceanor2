@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
 import { SSTDataPoint, GeographicZone, TimeRangeOption } from '../types';
-import { Download, Eye, Layers, Sparkles, Calendar, Maximize2 } from 'lucide-react';
+import { Download, Eye, Layers, Sparkles, Calendar, Maximize2, AlertTriangle } from 'lucide-react';
 import { InfoTooltip } from './InfoTooltip';
 
 interface OceanChartProps {
@@ -10,6 +10,7 @@ interface OceanChartProps {
   loading: boolean;
   isOffline: boolean;
   theme?: 'dark' | 'light';
+  dataSource?: 'live' | 'cache' | 'fallback';
 }
 
 type ChartMode = 'both' | 'sst' | 'anom';
@@ -20,7 +21,8 @@ export const OceanChart: React.FC<OceanChartProps> = ({
   timeRange,
   loading,
   isOffline,
-  theme = 'dark'
+  theme = 'dark',
+  dataSource = 'live'
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -39,14 +41,25 @@ export const OceanChart: React.FC<OceanChartProps> = ({
     let maxSst = -Infinity;
     let minAnom = Infinity;
     let maxAnom = -Infinity;
+    let hasValidAnom = false;
 
     for (let i = 0; i < data.length; i++) {
       const s = data[i].sst;
       const a = data[i].anom;
-      if (s < minSst) minSst = s;
-      if (s > maxSst) maxSst = s;
-      if (a < minAnom) minAnom = a;
-      if (a > maxAnom) maxAnom = a;
+      if (typeof s === 'number' && !isNaN(s)) {
+        if (s < minSst) minSst = s;
+        if (s > maxSst) maxSst = s;
+      }
+      if (a !== null && typeof a === 'number' && !isNaN(a)) {
+        hasValidAnom = true;
+        if (a < minAnom) minAnom = a;
+        if (a > maxAnom) maxAnom = a;
+      }
+    }
+
+    if (!hasValidAnom) {
+      minAnom = -1;
+      maxAnom = 1;
     }
 
     // Marges visuelles agréables
@@ -148,38 +161,70 @@ export const OceanChart: React.FC<OceanChartProps> = ({
       ctx.fillText('0.0°C (Baseline 1991-2020)', padding.left + 8, zeroY - 4);
     }
 
-    // 2. Zone d'anomalie ombrée (Rouge si > 0, Bleu si < 0)
+    // 2. Zone d'anomalie ombrée (Rouge si > 0, Bleu si < 0) - Rendu par segments continus valides
     if (chartMode !== 'sst' && data.length > 1) {
       const zeroY = getAnomY(0);
-
-      // Courbe d'anomalie avec remplissage
-      ctx.beginPath();
-      ctx.moveTo(getX(0), zeroY);
-      for (let i = 0; i < data.length; i++) {
-        ctx.lineTo(getX(i), getAnomY(data[i].anom));
-      }
-      ctx.lineTo(getX(data.length - 1), zeroY);
-      ctx.closePath();
-
       const gradAnom = ctx.createLinearGradient(0, padding.top, 0, padding.top + plotH);
       gradAnom.addColorStop(0, isLight ? 'rgba(225, 29, 72, 0.14)' : 'rgba(244, 63, 94, 0.18)'); // Rose/Rouge chaud
       gradAnom.addColorStop(0.5, isLight ? 'rgba(225, 29, 72, 0.02)' : 'rgba(244, 63, 94, 0.03)');
       gradAnom.addColorStop(0.51, isLight ? 'rgba(2, 132, 199, 0.02)' : 'rgba(56, 189, 248, 0.03)');
       gradAnom.addColorStop(1, isLight ? 'rgba(2, 132, 199, 0.14)' : 'rgba(56, 189, 248, 0.15)'); // Cyan/Bleu froid
       ctx.fillStyle = gradAnom;
-      ctx.fill();
+
+      let segStart = -1;
+      for (let i = 0; i < data.length; i++) {
+        const val = data[i].anom;
+        const isValid = val !== null && val !== undefined && !isNaN(val);
+
+        if (isValid && segStart === -1) {
+          segStart = i;
+        } else if (!isValid && segStart !== -1) {
+          if (i - 1 >= segStart) {
+            ctx.beginPath();
+            ctx.moveTo(getX(segStart), zeroY);
+            for (let j = segStart; j < i; j++) {
+              ctx.lineTo(getX(j), getAnomY(data[j].anom as number));
+            }
+            ctx.lineTo(getX(i - 1), zeroY);
+            ctx.closePath();
+            ctx.fill();
+          }
+          segStart = -1;
+        }
+      }
+      if (segStart !== -1 && data.length - 1 >= segStart) {
+        ctx.beginPath();
+        ctx.moveTo(getX(segStart), zeroY);
+        for (let j = segStart; j < data.length; j++) {
+          ctx.lineTo(getX(j), getAnomY(data[j].anom as number));
+        }
+        ctx.lineTo(getX(data.length - 1), zeroY);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
-    // 3. Tracé de l'anomalie (Ligne Rose/Rouge vif)
+    // 3. Tracé de l'anomalie (Ligne Rose/Rouge vif avec interruption propre si donnée manquante)
     if (chartMode !== 'sst' && data.length > 1) {
       ctx.beginPath();
       ctx.lineWidth = 2;
       ctx.strokeStyle = isLight ? '#e11d48' : '#f43f5e'; // Rose / Rose-red
+      let inSegment = false;
+
       for (let i = 0; i < data.length; i++) {
+        const val = data[i].anom;
+        if (val === null || val === undefined || isNaN(val)) {
+          inSegment = false;
+          continue;
+        }
         const x = getX(i);
-        const y = getAnomY(data[i].anom);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        const y = getAnomY(val);
+        if (!inSegment) {
+          ctx.moveTo(x, y);
+          inSegment = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
       }
       ctx.stroke();
     }
@@ -295,8 +340,8 @@ export const OceanChart: React.FC<OceanChartProps> = ({
         ctx.stroke();
       }
 
-      // Cercle Anomalie
-      if (chartMode !== 'sst') {
+      // Cercle Anomalie (uniquement si l'anomalie est présente et valide)
+      if (chartMode !== 'sst' && pt.anom !== null && typeof pt.anom === 'number' && !isNaN(pt.anom)) {
         const ay = getAnomY(pt.anom);
         ctx.fillStyle = isLight ? '#e11d48' : '#f43f5e';
         ctx.beginPath();
@@ -319,12 +364,12 @@ export const OceanChart: React.FC<OceanChartProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, [renderChart]);
 
-  // Gestion du survol de souris
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  // Calcul de la position et de l'index survolé à partir des coordonnées
+  const updateHoverFromCoords = useCallback((clientX: number, clientY: number) => {
     if (!containerRef.current || data.length === 0) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
     setMousePos({ x, y });
 
     const paddingLeft = chartMode === 'anom' ? 24 : 64;
@@ -340,11 +385,59 @@ export const OceanChart: React.FC<OceanChartProps> = ({
     const index = Math.round(frac * (data.length - 1));
     const clamped = Math.max(0, Math.min(data.length - 1, index));
     setHoverIndex(clamped);
+  }, [data.length, chartMode]);
+
+  // Gestion du survol de souris
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    updateHoverFromCoords(e.clientX, e.clientY);
   };
 
   const handleMouseLeave = () => {
     setHoverIndex(null);
     setMousePos(null);
+  };
+
+  // Gestion tactile (mobile & tablette)
+  const handleTouch = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length > 0) {
+      const touch = e.touches[0];
+      updateHoverFromCoords(touch.clientX, touch.clientY);
+    }
+  };
+
+  // Gestion de l'accessibilité au clavier (touches fléchées, Home, End, Échap)
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (data.length === 0 || !containerRef.current) return;
+
+    let newIndex = hoverIndex;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      newIndex = hoverIndex === null ? data.length - 1 : Math.max(0, hoverIndex - 1);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      newIndex = hoverIndex === null ? 0 : Math.min(data.length - 1, hoverIndex + 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      newIndex = 0;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      newIndex = data.length - 1;
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setHoverIndex(null);
+      setMousePos(null);
+      return;
+    } else {
+      return;
+    }
+
+    setHoverIndex(newIndex);
+    const rect = containerRef.current.getBoundingClientRect();
+    const paddingLeft = chartMode === 'anom' ? 24 : 64;
+    const paddingRight = chartMode === 'sst' ? 24 : 64;
+    const plotW = rect.width - paddingLeft - paddingRight;
+    const x = paddingLeft + (newIndex / Math.max(1, data.length - 1)) * plotW;
+    setMousePos({ x, y: rect.height / 2 });
   };
 
   // Exportation au format CSV
@@ -396,7 +489,7 @@ export const OceanChart: React.FC<OceanChartProps> = ({
               title="Graphique à Double Axe Y & Baseline"
               content="Ce graphique superpose deux grandeurs physiques complémentaires : l'axe de gauche (cyan) indique la température réelle absolue en °C, tandis que l'axe de droite (rose) quantifie l'anomalie par rapport à la normale trentenaire."
               scientificFormula="Axe gauche : SST (°C) | Axe droit : Anomalie (°C) | Ligne pointillée : Normale 0.0°C (1991–2020)"
-              impact="Le dégradé sous l'anomalie s'illumine en rose/rouge au-dessus de 0°C (réchauffement/El Niño) et en bleu sous 0°C (refroidissement/La Niña)."
+              impact="Le dégradé sous l'anomalie s'illumine en rose/rouge au-dessus de 0°C (eaux plus chaudes que la normale) et en bleu sous 0°C (eaux plus froides)."
               placement="auto"
             />
           </div>
@@ -468,11 +561,11 @@ export const OceanChart: React.FC<OceanChartProps> = ({
           {chartMode !== 'anom' && (
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-0.5 bg-cyan-600 dark:bg-cyan-400 rounded-full inline-block" />
-              <span className="text-slate-700 dark:text-slate-300 font-medium">Température de surface (SST)</span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium">Température moyenne estimée (SST)</span>
               <InfoTooltip
                 title="Courbe de Température SST (Axe de gauche)"
-                content="Moyenne spatiale des mesures satellitaires infrarouges AVHRR sur l'ensemble de la zone géographique sélectionnée. Les oscillations régulières correspondent aux cycles des saisons."
-                scientificFormula="Unité : °C · Axe de gauche"
+                content="Moyenne spatiale pondérée des mesures satellitaires infrarouges AVHRR sur l'ensemble de la zone géographique sélectionnée. Les oscillations régulières correspondent aux cycles des saisons."
+                scientificFormula="Unité : °C · Axe de gauche (Moyenne de zone)"
                 placement="top"
               />
             </div>
@@ -480,28 +573,52 @@ export const OceanChart: React.FC<OceanChartProps> = ({
           {chartMode !== 'sst' && (
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-0.5 bg-rose-600 dark:bg-rose-500 rounded-full inline-block" />
-              <span className="text-slate-700 dark:text-slate-300 font-medium">Anomalie thermique</span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium">Écart moyen à la normale</span>
               <InfoTooltip
                 title="Courbe d'Anomalie (Axe de droite)"
-                content="Écart net calculé par rapport à la moyenne climatologique normale 1991–2020 pour le même jour. Isole les dérèglements climatiques (El Niño, canicules marines, réchauffement planétaire) des simples variations saisonnières été/hiver."
-                scientificFormula="Anomalie = SST(t) - Climatologie(t)"
-                impact="Une valeur > +0.5°C dans le Pacifique équatorial signale un régime El Niño."
+                content="Écart net moyen calculé sur la zone par rapport à la normale climatologique 1991–2020 pour le même jour. Isole les dérèglements climatiques (El Niño, canicules marines, réchauffement planétaire) des simples variations saisonnières été/hiver."
+                scientificFormula="Anomalie = SST_moyenne(t) - Climatologie_moyenne(t)"
+                impact="Dans la boîte Niño 3.4, une anomalie ≥ +0.5°C est compatible avec une phase chaude, mais le diagnostic officiel ENSO (indice ONI) exige une persistance moyenne sur 5 trimestres glissants consécutifs."
                 placement="top"
               />
             </div>
           )}
         </div>
 
-        <div className="text-[11px] font-mono text-slate-500 hidden sm:block">
-          {data.length} observations synchronisées
+        <div className="flex items-center gap-2">
+          {dataSource === 'fallback' ? (
+            <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Données simulées (démonstration)</span>
+            </span>
+          ) : (
+            <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500">
+              <span className="hidden sm:inline">{data.length} dates échantillonnées (moyennes régionales)</span>
+              <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-sans hidden md:inline">
+                💡 Glissez au doigt ou utilisez ← → pour explorer
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Zone du graphique Canvas */}
+      {/* Zone du graphique Canvas avec accessibilité clavier & tactile */}
       <div
         ref={containerRef}
-        className="relative w-full h-[380px] sm:h-[430px] rounded-xl overflow-hidden cursor-crosshair bg-slate-50 dark:bg-[#060a12]/70 border border-slate-200 dark:border-slate-900/80 transition-colors"
+        tabIndex={0}
+        role="region"
+        aria-label="Graphique interactif des températures de surface de la mer. Utilisez les touches fléchées gauche et droite pour naviguer entre les dates."
+        onKeyDown={handleKeyDown}
+        className="relative w-full h-[380px] sm:h-[430px] rounded-xl overflow-hidden cursor-crosshair bg-slate-50 dark:bg-[#060a12]/70 border border-slate-200 dark:border-slate-900/80 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/70 focus:border-cyan-500 transition-all"
       >
+        {/* Badge en filigrane pour les données simulées */}
+        {dataSource === 'fallback' && (
+          <div className="absolute top-3 left-3 z-10 pointer-events-none px-2.5 py-1 rounded-lg bg-amber-500/15 dark:bg-amber-950/80 border border-amber-400/40 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-[11px] font-semibold flex items-center gap-1.5 backdrop-blur-xs">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span>Données simulées — Démonstration uniquement (source NOAA indisponible)</span>
+          </div>
+        )}
+
         {loading && data.length === 0 ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/90 dark:bg-[#070b14]/90 z-20 transition-colors">
             <div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
@@ -513,7 +630,9 @@ export const OceanChart: React.FC<OceanChartProps> = ({
           ref={canvasRef}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
-          className="w-full h-full block"
+          onTouchStart={handleTouch}
+          onTouchMove={handleTouch}
+          className="w-full h-full block touch-none"
         />
 
         {/* Tooltip flottant au survol */}
@@ -527,39 +646,77 @@ export const OceanChart: React.FC<OceanChartProps> = ({
           >
             <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans font-medium mb-1.5 pb-1 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
               <span>{new Date(hoveredPoint.date).toLocaleDateString('fr-FR', { dateStyle: 'long' })}</span>
+              {dataSource === 'fallback' && (
+                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">(Simulé)</span>
+              )}
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-4 text-cyan-700 dark:text-cyan-300">
-                <span className="font-sans text-slate-500 dark:text-slate-400">SST :</span>
+                <span className="font-sans text-slate-500 dark:text-slate-400">SST moyenne estimée :</span>
                 <span className="font-semibold text-sm">{hoveredPoint.sst.toFixed(2)} °C</span>
               </div>
 
               <div className="flex items-center justify-between gap-4">
-                <span className="font-sans text-slate-500 dark:text-slate-400">Anomalie :</span>
-                <span
-                  className={`font-semibold text-sm ${
-                    hoveredPoint.anom > 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : hoveredPoint.anom < 0
-                      ? 'text-cyan-600 dark:text-cyan-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  {hoveredPoint.anom > 0 ? '+' : ''}
-                  {hoveredPoint.anom.toFixed(2)} °C
-                </span>
+                <span className="font-sans text-slate-500 dark:text-slate-400">Anomalie moyenne :</span>
+                {hoveredPoint.anom !== null ? (
+                  <span
+                    className={`font-semibold text-sm ${
+                      hoveredPoint.anom > 0
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : hoveredPoint.anom < 0
+                        ? 'text-cyan-600 dark:text-cyan-400'
+                        : 'text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {hoveredPoint.anom > 0 ? '+' : ''}
+                    {hoveredPoint.anom.toFixed(2)} °C
+                  </span>
+                ) : (
+                  <span className="text-amber-600 dark:text-amber-400 text-xs italic font-medium font-sans">
+                    Donnée manquante
+                  </span>
+                )}
               </div>
 
-              {/* Tag ENSO contextuel si Niño 3.4 */}
+              {/* Tag contextuel si Niño 3.4 : distinction Observation ponctuelle vs Diagnostic officiel ONI */}
               {zone.id === 'nino34' && (
-                <div className="pt-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-sans border-t border-slate-200 dark:border-slate-800/80">
-                  {hoveredPoint.anom >= 0.5 ? (
-                    <span className="text-amber-600 dark:text-amber-400 font-medium">Condition El Niño (≥ +0.5°C)</span>
-                  ) : hoveredPoint.anom <= -0.5 ? (
-                    <span className="text-sky-600 dark:text-sky-400 font-medium">Condition La Niña (≤ -0.5°C)</span>
+                <div className="pt-1.5 text-[10px] space-y-1 text-slate-500 dark:text-slate-400 font-sans border-t border-slate-200 dark:border-slate-800/80">
+                  {dataSource === 'fallback' ? (
+                    <div>
+                      <span className="text-amber-700 dark:text-amber-400 font-semibold">Simulation (démo) :</span>
+                      <p className="text-[9px] text-amber-700/80 dark:text-amber-400/80 leading-tight mt-0.5">
+                        Diagnostic officiel désactivé : les valeurs affichées sont synthétiques et ne permettent pas de conclusion ENSO.
+                      </p>
+                    </div>
                   ) : (
-                    <span className="text-slate-600 dark:text-slate-400">Régime neutre</span>
+                    <>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-slate-500 dark:text-slate-400">Interprétation :</span>
+                        {hoveredPoint.anom !== null ? (
+                          hoveredPoint.anom >= 0.5 ? (
+                            <span className="text-amber-600 dark:text-amber-400 font-medium">
+                              Compatible phase chaude (≥ +0.5°C)
+                            </span>
+                          ) : hoveredPoint.anom <= -0.5 ? (
+                            <span className="text-sky-600 dark:text-sky-400 font-medium">
+                              Compatible phase froide (≤ -0.5°C)
+                            </span>
+                          ) : (
+                            <span className="text-slate-600 dark:text-slate-300 font-medium">Plage neutre (±0.5°C)</span>
+                          )
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500 italic">
+                            Non calculable (anomalie absente)
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[9px] text-slate-400 dark:text-slate-500 leading-tight">
+                        {hoveredPoint.anom !== null
+                          ? 'Mesure ponctuelle. Le diagnostic officiel (indice ONI) requiert une moyenne sur 3 mois glissants persistante 5 trimestres.'
+                          : 'Aucun diagnostic calculé à partir d\'un point sans anomalie.'}
+                      </p>
+                    </>
                   )}
                 </div>
               )}

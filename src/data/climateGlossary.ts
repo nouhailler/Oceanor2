@@ -27,9 +27,9 @@ export const CLIMATE_TERMS: GlossaryTerm[] = [
     abbreviation: 'SST (Sea Surface Temperature)',
     category: 'ocean',
     categoryLabel: 'Océanographie physique',
-    shortSummary: 'La température de la fine pellicule d\'eau à la surface de l\'océan en contact direct avec l\'atmosphère.',
+    shortSummary: 'La température de la pellicule superficielle de l\'océan. Dans l\'application, il s\'agit de la moyenne spatiale estimée sur la zone sélectionnée.',
     fullExplanation:
-      'La SST mesure la température de l\'eau sur le premier millimètre de surface (SST cutanée mesurée par infrarouge satellitaire) ou sur le premier mètre (mesurée par des bouées in situ). Elle constitue l\'interface essentielle où se jouent les échanges thermiques, l\'évaporation de l\'eau et le moteur énergétique des dépressions et des cyclones.',
+      'La SST mesure la température de l\'eau sur le premier millimètre de surface (SST cutanée mesurée par radiométrie infrarouge satellitaire) ou sur le premier mètre (mesurée par des bouées in situ). Dans cette application, chaque métrique régionale correspond à la moyenne spatiale pondérée de toutes les cellules de grille (0.25°) de la zone, et non à une mesure prise en un point unique.',
     scientificDetail: 'Unité : Degré Celsius (°C) · Incertitude type OISST : ±0.20 °C.',
     climateImpact:
       'Plus l\'eau de surface est chaude, plus elle transfère d\'humidité et d\'énergie à l\'air : un réchauffement de seulement 1 °C au-dessus de 26.5 °C démultiplie la violence des cyclones tropicaux.',
@@ -41,10 +41,10 @@ export const CLIMATE_TERMS: GlossaryTerm[] = [
     abbreviation: 'Anom (°C)',
     category: 'ocean',
     categoryLabel: 'Océanographie physique',
-    shortSummary: 'L\'écart mesuré entre la température actuelle de l\'eau et la moyenne normale observée pour ce même jour de l\'année.',
+    shortSummary: 'L\'écart moyen estimé entre la température de la zone et la moyenne trentenaire normale observée pour ce même jour de l\'année.',
     fullExplanation:
-      'Dans l\'océan, la température varie naturellement entre l\'été et l\'hiver. Pour isoler un dérèglement climatique ou une canicule marine de cette oscillation saisonnière normale, les scientifiques calculent l\'anomalie. Si la normale d\'un 15 août est de 22 °C et que le thermomètre affiche 23.5 °C, l\'anomalie est de +1.5 °C.',
-    scientificDetail: 'Formule : Anomalie(t) = SST_observée(t) - SST_climatologie_normale(jour_de_l\'année)',
+      'Dans l\'océan, la température varie naturellement entre l\'été et l\'hiver. Pour isoler un dérèglement climatique ou une canicule marine de cette oscillation saisonnière normale, les scientifiques calculent l\'anomalie. À l\'échelle d\'une région sélectionnée, l\'application affiche la moyenne spatiale des anomalies calculées maille par maille sur la grille NOAA OISST.',
+    scientificDetail: 'Formule : Anomalie_zone(t) = SST_moyenne_zone(t) - Climatologie_normale_zone(jour_de_l\'année)',
     climateImpact:
       'Une anomalie positive persistante (> +1 °C pendant plusieurs semaines) signale une canicule marine, fatale pour les herbiers marins et les récifs coralliens.',
     historicalExample: 'La canicule marine de Méditerranée en 2022 a enregistré des anomalies locales dépassant +4 °C à +5 °C.'

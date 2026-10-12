@@ -53,7 +53,7 @@ export const ContextualTour: React.FC<ContextualTourProps> = ({
       category: 'CE QUE L\'ON OBSERVE',
       title: 'Métriques Clés & Écart à la Normale',
       description:
-        'Visualisez en un instant les 4 indicateurs fondamentaux : température de surface (SST) mesurée, anomalie thermique relative à la référence 1991–2020 de l\'OMM, évolution récente sur 30 jours et statut du capteur.',
+        'Visualisez en un instant les 4 indicateurs fondamentaux : température moyenne estimée de la zone (SST), écart moyen à la normale 1991–2020 de l\'OMM, évolution récente sur 30 jours et statut régional.',
       tip: 'Les cartes colorent automatiquement en rouge vif les anomalies chaudes et en bleu les anomalies froides.',
       icon: <Eye className="w-5 h-5 text-rose-400" />
     },

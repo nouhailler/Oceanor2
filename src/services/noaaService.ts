@@ -188,8 +188,17 @@ export async function fetchOceanData(
 
       const merged: SSTDataPoint[] = [];
       for (const [dayKey, sstVal] of sstMap.entries()) {
-        const anomVal = anomMap.get(dayKey) ?? 0;
+        // Validation stricte de la clé de date
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) continue;
+
+        // Vérification que les dates de température et d'anomalie correspondent réellement
+        // Ne jamais remplacer une anomalie manquante par zéro
+        const rawAnom = anomMap.has(dayKey) ? anomMap.get(dayKey) : undefined;
+        const anomVal = typeof rawAnom === 'number' && !isNaN(rawAnom) ? rawAnom : null;
+
         const ts = new Date(`${dayKey}T12:00:00Z`).getTime();
+        if (isNaN(ts)) continue;
+
         merged.push({
           date: dayKey,
           timestamp: ts,
@@ -238,7 +247,7 @@ export async function fetchOceanData(
     }
   } catch (_) {}
 
-  // 4. Fallback empirique haute fidélité (garantit une expérience fluide et continue)
+  // 4. Données synthétiques de secours (démonstration uniquement, formules simplifiées lorsque NOAA est inaccessible)
   const rangeConfig = TIME_RANGES[timeRangeId] || TIME_RANGES['5years'];
   const fallbackData = generateRealisticTimeSeries(
     zoneId,
@@ -252,6 +261,6 @@ export async function fetchOceanData(
     lastUpdated: new Date().toISOString(),
     zoneId,
     timeRangeId,
-    errorMessage: 'Serveur satellite NOAA momentanément occupé : affichage du modèle de continuité historique.'
+    errorMessage: 'Données simulées — démonstration uniquement. La source NOAA est indisponible. Les valeurs affichées ne sont pas des observations mesurées et ne doivent pas être utilisées pour tirer des conclusions climatiques.'
   };
 }

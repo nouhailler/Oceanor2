@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*"
+  ],
+  "exclude": [
+    "/assets/*",
+    "/favicon.ico",
+    "/favicon.svg",
+    "/manifest.json",
+    "/sw.js",
+    "/version.json",
+    "/oceanor-logo.svg",
+    "/screenshot-dashboard.svg",
+    "/icons.svg"
+  ]
+}

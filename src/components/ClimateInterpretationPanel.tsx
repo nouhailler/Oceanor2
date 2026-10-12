@@ -66,10 +66,14 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
 
   // 2. Analyse statistique de tendance sur la série temporelle affichée
   const trendAnalysis = useMemo(() => {
-    if (data.length < 5) return null;
+    // Filtrer uniquement les points disposant d'une anomalie valide
+    const validPoints = data.filter(
+      (p): p is SSTDataPoint & { anom: number } => p.anom !== null && typeof p.anom === 'number' && !isNaN(p.anom)
+    );
+    if (validPoints.length < 5) return null;
 
-    const t0 = data[0].timestamp;
-    const tn = data[data.length - 1].timestamp;
+    const t0 = validPoints[0].timestamp;
+    const tn = validPoints[validPoints.length - 1].timestamp;
     const durationDays = (tn - t0) / (1000 * 60 * 60 * 24);
     const durationYears = durationDays / 365.25;
 
@@ -79,11 +83,11 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
     let sumTY = 0;
     let sumT2 = 0;
     let sumY2 = 0;
-    const n = data.length;
+    const n = validPoints.length;
 
     for (let i = 0; i < n; i++) {
-      const t = (data[i].timestamp - t0) / (1000 * 60 * 60 * 24 * 365.25); // t en années
-      const y = data[i].anom;
+      const t = (validPoints[i].timestamp - t0) / (1000 * 60 * 60 * 24 * 365.25); // t en années
+      const y = validPoints[i].anom;
       sumT += t;
       sumY += y;
       sumTY += t * y;
@@ -123,11 +127,11 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
   const anomalyStatus = useMemo(() => {
     if (currentAnom === null || currentAnom === undefined) {
       return {
-        label: 'Observation en attente',
-        description: 'Synchronisation des télémesures satellitaires...',
+        label: 'Donnée d\'anomalie absente',
+        description: 'L\'anomalie est indisponible pour ce point d\'observation. Aucun diagnostic n\'est calculé.',
         tone: 'neutral',
-        badgeBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-        borderColor: 'border-slate-300 dark:border-slate-700'
+        badgeBg: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+        borderColor: 'border-amber-500/40'
       };
     }
 
@@ -200,12 +204,12 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
           </div>
         </div>
 
-        {/* Statut de fiabilité des données (Live vs Cache vs Modèle de secours) */}
+        {/* Statut de fiabilité des données (Live vs Cache vs Données simulées) */}
         <div className="flex items-center gap-2">
           {dataSource === 'fallback' ? (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-medium">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>Modèle de secours statistique</span>
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>Données simulées (démo)</span>
             </div>
           ) : dataSource === 'cache' ? (
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-400 text-xs font-medium">
@@ -221,13 +225,18 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
         </div>
       </div>
 
-      {/* 2. Message d'avertissement explicite si modèle de secours */}
+      {/* 2. Message d'avertissement explicite si données simulées */}
       {dataSource === 'fallback' && (
-        <div className="bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50 px-5 py-2.5 text-xs text-amber-900 dark:text-amber-300 flex items-center gap-2.5">
-          <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span>
-            <strong>Avertissement méthodologique :</strong> Les télémesures satellitaires en direct sont temporairement indisponibles. Les données affichées ci-dessous proviennent du modèle de secours statistique à titre indicatif et éducatif.
-          </span>
+        <div className="bg-amber-500/10 dark:bg-amber-950/40 border-b border-amber-300 dark:border-amber-800/60 px-5 py-3 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="space-y-0.5 leading-relaxed">
+            <p className="font-semibold text-amber-900 dark:text-amber-100">
+              Données simulées — démonstration uniquement. La source NOAA est indisponible.
+            </p>
+            <p className="text-amber-800/90 dark:text-amber-300/80 text-[11px]">
+              Les valeurs affichées ne sont pas des observations mesurées et ne doivent pas être utilisées pour tirer des conclusions climatiques. Les conclusions et diagnostics automatiques sont adaptés ou suspendus.
+            </p>
+          </div>
         </div>
       )}
 
@@ -236,29 +245,42 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${anomalyStatus.badgeBg}`}>
-                {anomalyStatus.tone.startsWith('hot') ? (
-                  <Flame className="w-3.5 h-3.5" />
-                ) : anomalyStatus.tone.startsWith('cold') ? (
-                  <Snowflake className="w-3.5 h-3.5" />
-                ) : (
-                  <Minus className="w-3.5 h-3.5" />
-                )}
-                {anomalyStatus.label}
-              </span>
+              {dataSource === 'fallback' ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700/60">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Données simulées (démonstration)
+                </span>
+              ) : (
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${anomalyStatus.badgeBg}`}>
+                  {anomalyStatus.tone.startsWith('hot') ? (
+                    <Flame className="w-3.5 h-3.5" />
+                  ) : anomalyStatus.tone.startsWith('cold') ? (
+                    <Snowflake className="w-3.5 h-3.5" />
+                  ) : (
+                    <Minus className="w-3.5 h-3.5" />
+                  )}
+                  {anomalyStatus.label}
+                </span>
+              )}
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 · Région : <strong className="text-slate-800 dark:text-slate-200">{zone.name}</strong>
               </span>
             </div>
 
             <div className="flex items-baseline gap-3">
-              <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <span
+                className={`tracking-tight ${
+                  currentAnom !== null && currentAnom !== undefined
+                    ? 'text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white'
+                    : 'text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400'
+                }`}
+              >
                 {currentAnom !== null && currentAnom !== undefined
                   ? `${currentAnom >= 0 ? '+' : ''}${currentAnom.toFixed(2)} °C`
-                  : '—'}
+                  : 'Donnée absente'}
               </span>
               <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                (Température absolue mesurée :{' '}
+                ({dataSource === 'fallback' ? 'Température simulée : ' : 'Température moyenne estimée de la zone : '}
                 <strong className="text-slate-700 dark:text-slate-200">
                   {currentSST !== null ? `${currentSST.toFixed(2)} °C` : '—'}
                 </strong>
@@ -267,12 +289,26 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Écart thermique observé au <strong>{formattedDate}</strong> par rapport à la climatologie trentenaire de référence <strong>1991–2020</strong>.
+              {dataSource === 'fallback'
+                ? `Valeurs artificielles générées pour le ${formattedDate} à titre de démonstration technique.`
+                : <>Écart thermique moyen estimé à la dernière date de données disponibles (<strong>{formattedDate}</strong>) par rapport à la climatologie trentenaire de référence <strong>1991–2020</strong> (moyenne régionale).</>}
             </p>
           </div>
 
-          {/* Résumé rapide de la dynamique temporelle */}
-          {trendAnalysis && (
+          {/* Résumé rapide de la dynamique temporelle : désactivé si données simulées */}
+          {dataSource === 'fallback' ? (
+            <div className="bg-amber-500/10 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/50 rounded-xl p-3.5 min-w-[240px]">
+              <div className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 uppercase tracking-wider mb-1">
+                Tendance de la série
+              </div>
+              <div className="text-xs font-bold text-amber-950 dark:text-amber-200">
+                Désactivée (données simulées)
+              </div>
+              <p className="text-[11px] text-amber-800/80 dark:text-amber-400/80 mt-1">
+                Aucune extrapolation climatique n'est calculée sur des données artificielles.
+              </p>
+            </div>
+          ) : trendAnalysis && (
             <div className="bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3.5 min-w-[240px]">
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
                 Tendance de la série ({timeRange.label})
@@ -323,36 +359,41 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
           </div>
 
           <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-xl p-3.5">
-            {currentAnom === null || currentAnom === undefined ? (
-              <p>Sélectionnez une zone pour charger et décrypter l'anomalie de température.</p>
+            {dataSource === 'fallback' ? (
+              <p className="text-amber-900 dark:text-amber-200">
+                <strong>Données synthétiques pour la démonstration :</strong> Cette valeur ({currentSST !== null ? `${currentSST.toFixed(1)} °C` : '—'}, anomalie {currentAnom !== null ? `${currentAnom >= 0 ? '+' : ''}${currentAnom.toFixed(2)} °C` : '—'}) est générée artificiellement par des formules mathématiques simplifiées en raison de l'indisponibilité de la source NOAA. Elle ne correspond à aucune mesure satellitaire réelle.
+              </p>
+            ) : currentAnom === null || currentAnom === undefined ? (
+              <p className="text-amber-800 dark:text-amber-300">
+                L'anomalie de température est absente pour ce point de mesure. Conformément à la rigueur scientifique, aucune valeur nulle arbitraire n'est substituée et aucun diagnostic n'est calculé à partir de ce point.
+              </p>
             ) : currentAnom >= 0.2 ? (
               <p>
-                La température mesurée ({currentSST?.toFixed(1)} °C) est supérieure de{' '}
+                La température moyenne estimée de la zone ({currentSST?.toFixed(1)} °C) est supérieure de{' '}
                 <strong className="text-amber-700 dark:text-amber-400 font-semibold">
                   +{Math.abs(currentAnom).toFixed(1)} °C
                 </strong>{' '}
-                à la température de référence pour la période considérée. Cela indique une{' '}
-                <strong className="text-slate-800 dark:text-slate-200">anomalie chaude</strong>, mais ne suffit pas
+                à la normale de référence pour la période considérée. Cette moyenne spatiale indique une{' '}
+                <strong className="text-slate-800 dark:text-slate-200">anomalie chaude régionale</strong>, issue des cellules échantillonnées sur l'ensemble du domaine, et non une mesure prise en un endroit précis. Elle ne suffit pas
                 à déterminer si la région subit une <em>canicule marine</em> officielle (qui exige un dépassement du
-                90ᵉ percentile pendant au moins 5 jours consécutifs) ou si l'observation résulte d'une simple
-                variabilité passagère.
+                90ᵉ percentile pendant au moins 5 jours consécutifs).
               </p>
             ) : currentAnom <= -0.2 ? (
               <p>
-                La température mesurée ({currentSST?.toFixed(1)} °C) est inférieure de{' '}
+                La température moyenne estimée de la zone ({currentSST?.toFixed(1)} °C) est inférieure de{' '}
                 <strong className="text-sky-700 dark:text-sky-400 font-semibold">
                   -{Math.abs(currentAnom).toFixed(1)} °C
                 </strong>{' '}
-                à la température de référence trentenaire. Cela indique une{' '}
-                <strong className="text-slate-800 dark:text-slate-200">anomalie froide</strong> de surface. Cette
+                à la température de référence trentenaire. Cette estimation régionale traduit une{' '}
+                <strong className="text-slate-800 dark:text-slate-200">anomalie froide moyenne</strong> sur le domaine marin sélectionné. Cette
                 baisse peut être induite par des remontées d'eaux profondes (upwellings), un régime éolien soutenu ou
                 une phase océanique de refroidissement (telle que La Niña).
               </p>
             ) : (
               <p>
-                La température mesurée ({currentSST?.toFixed(1)} °C) est quasiment identique à la référence 1991–2020
-                (écart négligeable de {currentAnom >= 0 ? '+' : ''}{currentAnom.toFixed(2)} °C). Cette valeur indique
-                des conditions conformes à la moyenne saisonnière trentenaire pour la région sélectionnée.
+                La température moyenne estimée de la zone ({currentSST?.toFixed(1)} °C) est quasiment identique à la référence 1991–2020
+                (écart négligeable de {currentAnom >= 0 ? '+' : ''}{currentAnom.toFixed(2)} °C sur le domaine). Cette valeur indique
+                des conditions moyennes conformes à la saisonnalité trentenaire pour l'ensemble des cellules de la région sélectionnée.
               </p>
             )}
           </div>
@@ -368,7 +409,11 @@ export const ClimateInterpretationPanel: React.FC<ClimateInterpretationPanelProp
           </div>
 
           <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-xl p-3.5">
-            {trendAnalysis?.isShortTerm ? (
+            {dataSource === 'fallback' ? (
+              <p className="text-amber-900 dark:text-amber-200">
+                <strong>Conclusions climatiques suspendues :</strong> Les valeurs affichées n'étant pas des observations mesurées, aucune conclusion climatique, aucun diagnostic d'anomalie ni aucune extrapolation ne peut être déduite de cette simulation. Pour obtenir une analyse climatique rigoureuse, les mesures consolidées de la NOAA sont requises.
+              </p>
+            ) : trendAnalysis?.isShortTerm ? (
               <p>
                 <strong className="text-slate-800 dark:text-slate-200">Échelle courte ({timeRange.label}) :</strong>{' '}
                 Cette observation s'inscrit dans une fenêtre de court terme. Elle reflète l'état météorologique immédiat de l'océan

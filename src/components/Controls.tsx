@@ -1,7 +1,7 @@
 import React from 'react';
 import { GeographicZone, TimeRangeOption } from '../types';
 import { InfoTooltip } from './InfoTooltip';
-import { MapPin, Calendar, RefreshCw } from 'lucide-react';
+import { MapPin, Calendar, RefreshCw, AlertTriangle } from 'lucide-react';
 
 interface ControlsProps {
   zones: Record<string, GeographicZone>;
@@ -146,7 +146,7 @@ export const Controls: React.FC<ControlsProps> = ({
                   ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20'
                   : dataSource === 'cache'
                   ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20'
-                  : 'bg-sky-50 text-sky-800 border border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/20'
+                  : 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-700/60 font-semibold'
               }`}
             >
               <span
@@ -155,14 +155,14 @@ export const Controls: React.FC<ControlsProps> = ({
                     ? 'bg-emerald-500 animate-pulse'
                     : dataSource === 'cache'
                     ? 'bg-amber-500'
-                    : 'bg-sky-500'
+                    : 'bg-amber-600 dark:bg-amber-400'
                 }`}
               />
               {dataSource === 'live'
                 ? 'NOAA Direct'
                 : dataSource === 'cache'
                 ? 'Cache Local'
-                : 'Climatologie OISST'}
+                : 'Données simulées'}
             </span>
 
             <InfoTooltip
@@ -172,9 +172,13 @@ export const Controls: React.FC<ControlsProps> = ({
                   ? "Données récupérées en direct depuis le serveur CoastWatch ERDDAP de la NOAA. Elles intègrent les dernières mesures satellites consolidées (latence de 18 jours pour le contrôle qualité)."
                   : dataSource === 'cache'
                   ? "Données chargées depuis le cache local de votre navigateur. Permet un accès hors-ligne instantané sans nouvelle requête réseau."
-                  : "Connexion directe temporairement indisponible. L'application affiche un modèle synthétisé de haute fidélité calibré sur les normales OISST v2.1 1991–2020."
+                  : "Données simulées — démonstration uniquement. La source NOAA est indisponible. Les valeurs affichées ne sont pas des observations mesurées et ne doivent pas être utilisées pour tirer des conclusions climatiques."
               }
-              scientificFormula="Dataset : NOAA NCEI Optimum Interpolation SST v2.1 (AVHRR)"
+              scientificFormula={
+                dataSource === 'fallback'
+                  ? "Générateur synthétique simplifié (modèle de secours pour démonstration)"
+                  : "Dataset : NOAA NCEI Optimum Interpolation SST v2.1 (AVHRR)"
+              }
               placement="left"
             />
 
@@ -186,6 +190,21 @@ export const Controls: React.FC<ControlsProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Avertissement explicite en cas de données simulées */}
+      {dataSource === 'fallback' && (
+        <div className="mt-4 p-3.5 rounded-xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200">
+          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="space-y-0.5 leading-relaxed">
+            <p className="font-semibold text-amber-900 dark:text-amber-200">
+              Données simulées — démonstration uniquement. La source NOAA est indisponible.
+            </p>
+            <p className="text-amber-800/90 dark:text-amber-300/80 text-[11px]">
+              Les valeurs affichées ne sont pas des observations mesurées et ne doivent pas être utilisées pour tirer des conclusions climatiques. Les conclusions et diagnostics automatiques sont adaptés ou suspendus.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

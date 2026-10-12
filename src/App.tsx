@@ -273,6 +273,7 @@ export default function App() {
         <ObservationSection
           metrics={metrics}
           zone={currentZoneConfig}
+          dataSource={dataSource}
           onJumpToExplorer={() => scrollToSection('section-04')}
         />
 

@@ -26,15 +26,14 @@ export const ConnectivityNotice: React.FC<ConnectivityNoticeProps> = ({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-semibold text-sm text-amber-950 dark:text-amber-300 tracking-tight">
-                Mode de continuité actif : Données de référence en relais
+                Données simulées — démonstration uniquement
               </h3>
-              <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30">
-                Serveur NOAA saturé
+              <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 font-semibold">
+                Source NOAA indisponible
               </span>
             </div>
             <p className="text-xs text-amber-800/90 dark:text-amber-200/80 mt-1 leading-relaxed">
-              Le serveur de données satellites de l'agence météo américaine (NOAA) est temporairement surchargé. 
-              Pour vous éviter un écran noir ou une erreur, l'application prend le relais en affichant une modélisation historique très précise de cette zone.
+              La source officielle NOAA est momentanément inaccessible. Les valeurs affichées proviennent d'un modèle synthétique simplifié à des fins de démonstration technique. <strong>Ces valeurs ne sont pas des observations mesurées et ne doivent pas être utilisées pour tirer des conclusions climatiques.</strong>
             </p>
           </div>
         </div>
@@ -80,18 +79,18 @@ export const ConnectivityNotice: React.FC<ConnectivityNoticeProps> = ({
                 <span>1. Pourquoi ce ralentissement ?</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                Les serveurs publics de la NOAA CoastWatch hébergés aux États-Unis traitent des millions de requêtes scientifiques mondiales. Lorsqu'ils régulent leur trafic, les réponses peuvent dépasser le temps d'attente autorisé.
+                Les serveurs publics ERDDAP de la NOAA CoastWatch traitent des millions de requêtes mondiales. Lorsqu'ils régulent leur trafic ou subissent une maintenance, l'application bascule sur son mode de secours pour éviter un écran vide.
               </p>
             </div>
 
             {/* Point 2 */}
             <div className="p-3 bg-white dark:bg-[#0c1424]/90 rounded-xl border border-amber-200/80 dark:border-slate-800 shadow-xs dark:shadow-none">
-              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold mb-1 text-xs">
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-semibold mb-1 text-xs">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>2. Les données sont-elles fiables ?</span>
+                <span>2. Ces valeurs sont-elles des observations ?</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                Oui ! Le modèle de secours n'est pas un chiffre aléatoire. Il reproduit fidèlement la climatologie officielle 1991–2020 de la NOAA, les cycles des saisons et les anomalies historiques réelles (comme les super El Niño).
+                Non. Le générateur de secours utilise des formules mathématiques simplifiées pour simuler des courbes démonstratives. Il ne s'agit pas d'observations mesurées ni d'une reconstitution fidèle des séries officielles de la NOAA.
               </p>
             </div>
 
@@ -102,7 +101,7 @@ export const ConnectivityNotice: React.FC<ConnectivityNoticeProps> = ({
                 <span>3. Que devez-vous faire ?</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                Vous pouvez continuer à explorer l'application et les zones normalement. Vous pouvez aussi cliquer sur <strong>« Réessayer »</strong> à tout moment pour rétablir la liaison directe avec les satellites NOAA.
+                Vous pouvez manipuler l'interface et ses filtres à titre de démonstration. Cliquez sur <strong>« Réessayer »</strong> pour tenter de rétablir le flux de données réelles mesurées par les satellites NOAA.
               </p>
             </div>
           </div>

@@ -5,6 +5,39 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [2.6.2] — 2026-10-11
+
+### 🔬 Corrigé & Amélioré — Rigueur Scientifique de la Dynamique Temporelle & Distinction ENSO / Indice ONI
+- **Correction du calcul d'évolution temporelle** (`useOceanData.ts`, `ObservationSection.tsx`, `types/index.ts`) :
+  - **Fenêtre calendaire réelle définie** : Abandon définitif de la soustraction d'indices fixes (`data[data.length - 4]`) qui produisait un écart variable et trompeur selon la période choisie (9j sur 1 an, 21j sur 5 ans, 42j sur 10 ans, 90j sur historique).
+  - Recherche dynamique du point le plus proche de la fenêtre cible de **30 jours calendaires réels** (`lastPoint.timestamp - 30 jours`), calculant le nombre exact de jours écoulés (`comparisonDaysSpan`) et les dates réelles comparées (`comparisonReferenceDate` et `comparisonEndDate`).
+  - **Distinction stricte entre Température Brute et Anomalie** :
+    - Calcul explicite de $\Delta \text{Anomalie}$ (`anomChange`) : élimine le cycle saisonnier naturel astronomique et mesure la véritable dérive par rapport aux normales 1991–2020.
+    - Calcul explicite de $\Delta \text{SST brute}$ (`rawSstChange`) : indique la variation physique mesurée dans l'eau tout en précisant la part du rythme saisonnier normal.
+  - **Précision sémantique et réserve scientifique** :
+    - Renommage de la carte 03 en « **Fluctuations à court terme** » et « **Dynamique récente** » au lieu d'une fausse « tendance sur 30 jours ».
+    - Réserve explicite des termes « **Tendance climatique** » ou « **Réchauffement durable** » aux séries pluriannuelles ($\ge 3$ ans) via régression linéaire exprimée en **°C / décennie** (`longTermTrendSlopePerDecade`).
+- **Préservation et intégrité des données d'anomalie manquantes** (`noaaService.ts`, `functions/api/data.ts`, `vite.config.ts`, `useOceanData.ts`, `OceanChart.tsx`, `ObservationSection.tsx`, `ClimateInterpretationPanel.tsx`, `types/index.ts`) :
+  - **Suppression du remplacement arbitraire par zéro (`?? 0`)** : Abandon de l'attribution d'une anomalie artificielle de 0 °C en cas de valeur absente dans les flux ERDDAP NOAA ou les agrégations. Une anomalie manquante est désormais strictement conservée en tant que `null` (`anom: number | null`).
+  - **Vérification rigoureuse de la correspondance temporelle** : Validation du format des dates `YYYY-MM-DD` et vérification de la présence effective de la date dans la série d'anomalie avant toute fusion avec les relevés SST.
+  - **Exclusion des points manquants des diagnostics** :
+    - Les calculs de variation récente ($\Delta \text{Anomalie}$), de régression linéaire de fond et d'interprétation ENSO excluent automatiquement les points sans anomalie.
+    - L'interface signale explicitement « Donnée manquante / Non disponible » sans feindre un état « exactement à la normale ».
+    - Le graphique Canvas interrompt proprement la courbe d'anomalie et les zones ombrées en cas de trou de données sans générer de pic trompeur vers zéro.
+- **Distinction rigoureuse du suivi ENSO vs Diagnostic officiel ONI** (`useOceanData.ts`, `ObservationSection.tsx`, `OceanChart.tsx`, `AboutModal.tsx`, `DataExplorerSection.tsx`) :
+  - **Désolidarisation d'un point de mesure et d'un diagnostic officiel** :
+    - Une anomalie ponctuelle isolée n'est plus qualifiée de « Diagnostic El Niño » ou « Régime actif ».
+    - Structuration en 3 niveaux scientifiques étanches :
+      1. **Observation** : anomalie ponctuelle instantanée mesurée dans la boîte Niño 3.4 à la date du relevé.
+      2. **Interprétation** : anomalie compatible avec une phase chaude ($\ge +0,5$ °C) ou froide ($\le -0,5$ °C), ou plage neutre.
+      3. **Diagnostic ENSO officiel (Indice ONI)** : calcul de la moyenne glissante sur 3 mois (~90 jours, `threeMonthMeanAnom`) et rappel formel que la déclaration officielle NOAA/CPC requiert un indice ONI $\ge \pm 0,5$ °C persistant pendant au moins 5 saisons glissantes consécutives.
+  - **Protection de la moyenne du Pacifique Tropical étendu** :
+    - Suppression stricte de l'application des seuils Niño 3.4 ($\pm 0,5$ °C) à la moyenne du Pacifique tropical dans son ensemble (20°S–20°N, 180°–80°W), avec affichage d'une note méthodologique explicite.
+  - **Graphique interactif (`OceanChart.tsx`) & Infobulles** :
+    - Remplacement des mentions « Condition El Niño » par « Anomalie compatible phase chaude (seuil indicatif $\ge +0,5$ °C ; diagnostic officiel requiert persistance 3 mois / 5 trimestres ONI) ».
+
+---
+
 ## [2.6.1] — 2026-10-10
 
 ### 🔬 Corrigé & Amélioré — Échantillonnage Spatial NOAA & Stabilité Cloudflare Pages

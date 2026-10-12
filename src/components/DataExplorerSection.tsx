@@ -88,6 +88,7 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
         loading={loading}
         isOffline={isOffline}
         theme={theme}
+        dataSource={dataSource}
       />
 
       {/* 3. Piliers scientifiques et méthodologie technique */}
@@ -141,14 +142,14 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
             <InfoTooltip
               title="L'Oscillation Australe ENSO"
               content="Le couplage océan-atmosphère le plus puissant de la planète. L'indice ONI dans la zone Niño 3.4 pilote le déclenchement des alertes mondiales El Niño et La Niña pour l'agriculture, l'énergie et la sécurité civile."
-              scientificFormula="Seuil d'alerte : |Anomalie| ≥ 0.5°C pendant 5 saisons glissantes"
+              scientificFormula="Diagnostic officiel ONI : |Moyenne 3 mois| ≥ 0.5°C pendant au moins 5 saisons glissantes"
               impact="Conditionne les feux de forêts en Amazonie/Australie, les cyclones dans les Caraïbes et les hivers en Amérique."
               placement="auto"
             />
           </div>
           <p className="leading-relaxed">
-            Surveillance continue de la thermocline du Pacifique équatorial.
-            Régimes El Niño (réchauffement) et La Niña (refroidissement).
+            Surveillance continue de la boîte de référence Niño 3.4.
+            Anomalies ponctuelles et suivi de l'indice opérationnel ONI.
           </p>
         </div>
 

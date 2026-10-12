@@ -39,6 +39,9 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               fournit des analyses quotidiennes mondiales à une résolution spatiale de <strong>0.25° (environ 27 km)</strong>.
               Il combine les observations satellitaires infrarouges (AVHRR) et les mesures <em>in situ</em> (bouées dérivantes Argo, navires météorologiques).
             </p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-2">
+              <strong>Agrégation spatiale :</strong> Les métriques régionales présentées dans l'application (température moyenne estimée de la zone, écart moyen à la normale) sont calculées par pondération cosinus(latitude) sur l'ensemble des cellules de la boîte géographique choisie. Elles représentent une estimation moyenne globale de la zone et non une mesure ponctuelle unique.
+            </p>
           </div>
 
           {/* Section 2 : Baseline 1991-2020 */}
@@ -56,19 +59,20 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          {/* Section 3 : Diagnostic ENSO */}
+          {/* Section 3 : Suivi ENSO & Indice ONI */}
           <div>
             <h4 className="font-semibold text-slate-900 dark:text-white text-sm flex items-center gap-2 mb-2">
               <Compass className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              Surveillance El Niño / La Niña (Zone Niño 3.4)
+              Surveillance El Niño / La Niña (Zone Niño 3.4 & Indice ONI)
             </h4>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              La zone <strong>Niño 3.4</strong> (5°S–5°N, 170°W–120°W) est le baromètre officiel de l'Oscillation Australe (ENSO) :
+              La zone <strong>Niño 3.4</strong> (5°S–5°N, 170°W–120°W) est la région de référence mondiale pour le suivi de l'Oscillation Australe (ENSO). Il convient de distinguer :
             </p>
             <ul className="mt-2 space-y-1.5 text-xs text-slate-600 dark:text-slate-400 list-disc list-inside">
-              <li><strong className="text-rose-600 dark:text-rose-400">El Niño</strong> : anomalie supérieure ou égale à <strong>+0.5 °C</strong></li>
-              <li><strong className="text-cyan-600 dark:text-cyan-400">La Niña</strong> : anomalie inférieure ou égale à <strong>-0.5 °C</strong></li>
-              <li><strong className="text-slate-800 dark:text-slate-200">Neutre</strong> : anomalie comprise entre -0.5 °C et +0.5 °C</li>
+              <li><strong>Observation ponctuelle</strong> : anomalie de température mesurée à une date donnée dans la boîte Niño 3.4.</li>
+              <li><strong>Interprétation</strong> : une anomalie ponctuelle ≥ +0,5 °C (resp. ≤ -0,5 °C) est compatible avec une phase chaude (resp. froide).</li>
+              <li><strong>Diagnostic officiel ENSO (indice ONI)</strong> : la NOAA exige que la moyenne sur 3 mois glissants (Oceanic Niño Index) atteigne ou dépasse ±0,5 °C pendant au moins 5 trimestres consécutifs (critère de persistance). Une mesure isolée ne vaut pas diagnostic officiel.</li>
+              <li><strong>Périmètre géographique</strong> : ces seuils s'appliquent à la boîte Niño 3.4 et ne doivent pas être transposés à la moyenne du Pacifique tropical dans son ensemble.</li>
             </ul>
           </div>
 

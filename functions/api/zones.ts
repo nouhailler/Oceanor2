@@ -2,6 +2,18 @@
  * Cloudflare Pages Function pour /api/zones
  */
 
+export async function onRequestOptions(): Promise<Response> {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '86400'
+    }
+  });
+}
+
 export async function onRequestGet(): Promise<Response> {
   const zones = [
     {
@@ -43,6 +55,30 @@ export async function onRequestGet(): Promise<Response> {
       lon: [180, 260],
       displayLat: '0° – 60°N',
       displayLon: '180° – 100°W'
+    },
+    {
+      id: 'mediterranean',
+      name: 'Mer Méditerranée',
+      lat: [30, 46],
+      lon: [0, 36],
+      displayLat: '30°N – 46°N',
+      displayLon: '0° – 36°E'
+    },
+    {
+      id: 'northSea',
+      name: 'Mer du Nord',
+      lat: [51, 62],
+      lon: [0, 10],
+      displayLat: '51°N – 62°N',
+      displayLon: '0° – 10°E'
+    },
+    {
+      id: 'southernOcean',
+      name: 'Océan Austral (50°S – 70°S)',
+      lat: [-70, -50],
+      lon: [0.125, 359.875],
+      displayLat: '70°S – 50°S',
+      displayLon: '0° – 360°'
     }
   ];
 

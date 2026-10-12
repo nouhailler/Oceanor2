@@ -13,7 +13,10 @@ const ZONES: Record<string, ZoneDef> = {
   global: { lat: [-60, 60], lon: [0.125, 359.875] },
   northAtlantic: { lat: [0, 60], lon: [280, 360] },
   tropicalPacific: { lat: [-20, 20], lon: [180, 280] },
-  northPacific: { lat: [0, 60], lon: [180, 260] }
+  northPacific: { lat: [0, 60], lon: [180, 260] },
+  mediterranean: { lat: [30, 46], lon: [0, 36] },
+  northSea: { lat: [51, 62], lon: [0, 10] },
+  southernOcean: { lat: [-70, -50], lon: [0.125, 359.875] }
 };
 
 const TIME_RANGES: Record<string, { days: number | null; stepDays: number; spatialStride: number }> = {
@@ -30,6 +33,18 @@ const getOptimalSpatialStride = (latSpan: number, timeRangeId: string): number =
   if (timeRangeId === '5years') return 6; // 1.5°
   return 8; // 2.0°
 };
+
+export async function onRequestOptions(): Promise<Response> {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '86400'
+    }
+  });
+}
 
 export async function onRequestGet(context: any): Promise<Response> {
   const url = new URL(context.request.url);
@@ -132,8 +147,16 @@ export async function onRequestGet(context: any): Promise<Response> {
 
     const result = [];
     for (const [dayKey, sstVal] of sstMap.entries()) {
-      const anomVal = anomMap.get(dayKey) ?? 0;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) continue;
+
+      // Vérification de la correspondance réelle des dates
+      // Ne jamais remplacer une anomalie manquante par 0
+      const rawAnom = anomMap.has(dayKey) ? anomMap.get(dayKey) : undefined;
+      const anomVal = typeof rawAnom === 'number' && !isNaN(rawAnom) ? rawAnom : null;
+
       const ts = new Date(`${dayKey}T12:00:00Z`).getTime();
+      if (isNaN(ts)) continue;
+
       result.push({
         date: dayKey,
         timestamp: ts,

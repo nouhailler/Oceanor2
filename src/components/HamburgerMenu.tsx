@@ -266,7 +266,7 @@ export const HamburgerMenu: React.FC<HamburgerMenuProps> = ({
                 <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>2. Bassins Océaniques</span>
               </div>
-              <span className="text-[10px] text-slate-400 lowercase">6 zones</span>
+              <span className="text-[10px] text-slate-400 lowercase">{Object.keys(zones).length} zones</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">

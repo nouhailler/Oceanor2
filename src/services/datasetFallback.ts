@@ -1,9 +1,14 @@
 import { SSTDataPoint } from '../types';
 
 /**
- * Générateur et jeu de données de secours haute fidélité OISST v2.1.
- * Reproduit la climatologie réelle (baseline 1991-2020), la saisonnalité océanique
- * et les événements majeurs (Super El Niño 1997-1998, 2015-2016, 2023-2024, canicules marines atlantiques).
+ * Générateur de données synthétiques simplifié pour démonstration technique.
+ * Activé uniquement en mode secours lorsque la source officielle NOAA est indisponible.
+ * 
+ * AVERTISSEMENT MÉTHODOLOGIQUE :
+ * Ces valeurs sont artificiellement générées à partir de fonctions mathématiques
+ * simplifiées (sinusoïdes pour les cycles saisonniers moyens, approximations pour illustrer l'interface).
+ * Elles NE sont PAS des observations mesurées et ne doivent pas être présentées
+ * ni utilisées comme une reconstitution fidèle ou officielle des séries NOAA OISST.
  */
 
 interface ZoneClimatology {
@@ -43,6 +48,24 @@ const ZONE_CLIMATOLOGY: Record<string, ZoneClimatology> = {
     seasonalAmp: 4.1,
     seasonalPhase: 8.0,
     anomStd: 0.6
+  },
+  mediterranean: {
+    baseSST: 20.1,
+    seasonalAmp: 4.8,
+    seasonalPhase: 8.2, // Pic vers mi-août
+    anomStd: 0.85
+  },
+  northSea: {
+    baseSST: 11.2,
+    seasonalAmp: 4.5,
+    seasonalPhase: 8.5, // Pic fin août
+    anomStd: 0.75
+  },
+  southernOcean: {
+    baseSST: 2.1,
+    seasonalAmp: 1.8,
+    seasonalPhase: 2.5, // Hémisphère Sud : pic en février-mars
+    anomStd: 0.35
   }
 };
 
@@ -99,7 +122,9 @@ function getHistoricalClimateAnomaly(year: number, monthFraction: number, zoneId
 }
 
 /**
- * Génère une série temporelle synthétique conforme aux observations NOAA
+ * Génère une série temporelle synthétique simplifiée (démonstration de secours uniquement).
+ * Utilise des formules mathématiques approchées pour permettre l'exploration de l'interface
+ * lorsque l'accès aux serveurs NOAA est impossible.
  */
 export function generateRealisticTimeSeries(
   zoneId: string,
@@ -112,9 +137,14 @@ export function generateRealisticTimeSeries(
   const endDate = new Date();
   endDate.setDate(endDate.getDate() - 14);
 
-  const totalDays = daysCount || 365 * 42; // Depuis ~1982 si historique
-  const startDate = new Date(endDate);
-  startDate.setDate(startDate.getDate() - totalDays);
+  let startDate: Date;
+  if (daysCount) {
+    startDate = new Date(endDate);
+    startDate.setDate(startDate.getDate() - daysCount);
+  } else {
+    // Série chronologique complète débutant exactement le 1er janvier 1982
+    startDate = new Date(Date.UTC(1982, 0, 1, 12, 0, 0));
+  }
 
   const points: SSTDataPoint[] = [];
   const curr = new Date(startDate);
