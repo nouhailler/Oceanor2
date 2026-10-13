@@ -4,6 +4,7 @@ import { SectionHeader } from './SectionHeader';
 import { Controls } from './Controls';
 import { ClimateInterpretationPanel } from './ClimateInterpretationPanel';
 import { OceanChart } from './OceanChart';
+import { WorldOceanAnomalyMap } from './WorldOceanAnomalyMap';
 import { InfoTooltip } from './InfoTooltip';
 import { Database, Globe, Compass, Shield } from 'lucide-react';
 
@@ -46,6 +47,8 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
   theme,
   onOpenEncyclopedia
 }) => {
+  const [explorerView, setExplorerView] = React.useState<'chart' | 'map' | 'both'>('both');
+
   return (
     <section id="section-04" className="mb-14 scroll-mt-20">
       <SectionHeader
@@ -80,16 +83,73 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
         onOpenEncyclopedia={onOpenEncyclopedia}
       />
 
-      {/* 3. Graphique Canvas interactif Haute Précision */}
-      <OceanChart
-        data={data}
-        zone={currentZoneConfig}
-        timeRange={currentTimeConfig}
-        loading={loading}
-        isOffline={isOffline}
-        theme={theme}
-        dataSource={dataSource}
-      />
+      {/* 3. Sélecteur de mode de visualisation (Graphique vs Carte planétaire vs Vue combinée) */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0b1324] border border-slate-200 dark:border-slate-800 rounded-xl p-2 shadow-xs">
+        <div className="flex items-center gap-1.5 text-xs font-semibold">
+          <span className="text-slate-500 dark:text-slate-400 mr-1.5 hidden sm:inline">Visualisation :</span>
+          <button
+            onClick={() => setExplorerView('both')}
+            className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+              explorerView === 'both'
+                ? 'bg-cyan-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>⚡ Vue Combinée (Carte & Graphique)</span>
+          </button>
+          <button
+            onClick={() => setExplorerView('map')}
+            className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+              explorerView === 'map'
+                ? 'bg-cyan-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Carte Mondiale des Anomalies</span>
+          </button>
+          <button
+            onClick={() => setExplorerView('chart')}
+            className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+              explorerView === 'chart'
+                ? 'bg-cyan-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>📈 Graphique Temporel</span>
+          </button>
+        </div>
+
+        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+          Région sélectionnée : <span className="font-semibold text-cyan-600 dark:text-cyan-400">{currentZoneConfig.name}</span>
+        </div>
+      </div>
+
+      {/* 4. Carte Mondiale des Anomalies Océaniques */}
+      {(explorerView === 'map' || explorerView === 'both') && (
+        <div className="mb-6">
+          <WorldOceanAnomalyMap
+            zones={zones}
+            selectedZone={selectedZone}
+            onSelectZone={onZoneChange}
+            theme={theme}
+            onOpenEncyclopedia={onOpenEncyclopedia}
+          />
+        </div>
+      )}
+
+      {/* 5. Graphique Canvas interactif Haute Précision */}
+      {(explorerView === 'chart' || explorerView === 'both') && (
+        <OceanChart
+          data={data}
+          zone={currentZoneConfig}
+          timeRange={currentTimeConfig}
+          loading={loading}
+          isOffline={isOffline}
+          theme={theme}
+          dataSource={dataSource}
+        />
+      )}
 
       {/* 3. Piliers scientifiques et méthodologie technique */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-slate-600 dark:text-slate-400">
