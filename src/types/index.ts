@@ -30,38 +30,70 @@ export interface SSTDataPoint {
   anom: number | null; // °C vs baseline 1991-2020 (null si donnée manquante/non calculée)
 }
 
-export interface EnsoObservation {
-  isNino34Zone: boolean;
-  pointAnomaly: number | null;
-  interpretation: 'compatible-chaud' | 'compatible-froid' | 'neutre' | 'non-applicable';
-  interpretationLabel: string;
-  threeMonthMeanAnom: number | null;
-  threeMonthDaysCount: number;
-  oniThresholdMet: 'chaud' | 'froid' | 'neutre' | null;
-  officialDiagnosisNote: string;
+export type DataOrigin = 'live' | 'cache';
+
+export interface ZoneSeriesResponse {
+  success: true;
+  zone: string;
+  timeRange: string;
+  resolutionDeg: number;
+  stepDays: number;
+  dataset: string;
+  source: string;
+  generatedAt: string;
+  data: SSTDataPoint[];
 }
 
-export interface OceanMetrics {
-  currentSST: number | null;  // Température moyenne estimée de la zone à la dernière date disponible (°C)
-  currentAnom: number | null; // Écart moyen estimé à la normale trentenaire pour la zone (°C)
-  minSST: number | null;
-  maxSST: number | null;
-  avgSST: number | null;
-  ensoStatus: 'el-nino' | 'la-nina' | 'neutre'; // Conservé pour rétro-compatibilité
-  ensoObservation?: EnsoObservation;
-  
-  // Évolution temporelle récente rigoureuse (fenêtre temporelle réelle en jours)
-  thirtyDayTrend: number | null;        // Conservé pour rétro-compatibilité (= anomChange)
-  rawSstChange: number | null;          // Variation brute de température moyenne (°C, cycle saisonnier inclus)
-  anomChange: number | null;            // Variation de l'anomalie moyenne (°C, cycle saisonnier soustrait)
-  comparisonDaysSpan: number | null;    // Nombre exact de jours entre les deux points comparés (ex: 30, 28, 31)
-  comparisonReferenceDate: string | null; // Date de début de la comparaison (YYYY-MM-DD)
-  comparisonEndDate: string | null;       // Date de fin de la comparaison (YYYY-MM-DD)
-  
-  // Tendance climatique statistique de fond (pluriannuelle)
-  longTermTrendSlopePerDecade: number | null; // Pente décennale en °C/décennie (si série >= 3 ans)
-  isLongTermSignificant: boolean;             // Vrai si la durée d'observation >= 3 ans
-  
-  recordDate: string | null;            // Dernière date de données disponibles (YYYY-MM-DD)
-  totalPoints: number;
+export interface MapResponse {
+  success: true;
+  dataset: string;
+  resolutionDeg: number;
+  source: string;
+  generatedAt: string;
+  date: string;
+  lats: number[];
+  lons: number[];
+  sst: (number | null)[];
+  anom: (number | null)[];
+}
+
+export interface PointResponse {
+  success: true;
+  requested: { lat: number; lon: number };
+  cell: { lat: number; lon: number };
+  dataset: string;
+  source: string;
+  generatedAt: string;
+  recent: SSTDataPoint[];
+  history: SSTDataPoint[];
+}
+
+export interface OniPoint {
+  season: string;
+  year: number;
+  total: number;
+  anom: number;
+}
+
+export interface EnsoResponse {
+  success: true;
+  source: string;
+  url: string;
+  generatedAt: string;
+  data: OniPoint[];
+}
+
+export interface OhcPoint {
+  year: number;
+  value: number;
+  se: number | null;
+}
+
+export interface OhcResponse {
+  success: true;
+  source: string;
+  unit: string;
+  generatedAt: string;
+  ohc700: OhcPoint[];
+  ohc2000: OhcPoint[];
 }

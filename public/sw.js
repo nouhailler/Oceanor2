@@ -3,7 +3,7 @@
  * Version 4.0 - Détection iframe & nettoyage automatique preview
  */
 
-const CACHE_VERSION = 'oceanor-v4-cleanup';
+const CACHE_VERSION = 'oceanor-v5';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 

@@ -43,7 +43,7 @@ npx wrangler pages deploy dist --project-name oceanor
 2. **Résolution du bug bloquant des coordonnées ERDDAP** :
    - Les longitudes sont désormais exprimées en degrés Est ($0^\circ$ à $360^\circ$) conformément aux spécifications du dataset NOAA OISST v2.1, éliminant les erreurs HTTP 404.
 
-3. **Proxy Edge Cloudflare Functions (`functions/api/data.ts`)** :
+3. **Proxy Edge Cloudflare Functions (`functions/api/[[route]].ts`, logique dans `server/oceanApi.ts`)** :
    - Plus besoin de déployer un serveur Express séparé sur Render ou Railway.
    - Requêtes légères grâce à un échantillonnage spatial et temporel adaptatif (temps de réponse < 2s).
    - En-têtes `Cache-Control` pour tirer parti du CDN mondial Cloudflare.

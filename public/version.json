@@ -1,14 +1,14 @@
 {
-  "version": "2.6.2",
-  "buildDate": "2026-10-11T10:00:00Z",
-  "releaseName": "Oceanor 2.6.2 - Dynamique Temporelle & Rigueur Climatique",
+  "version": "3.0.0",
+  "buildDate": "2026-12-14T10:00:00Z",
+  "releaseName": "Oceanor 3.0 — Données NOAA en direct & nouvelle interface",
   "features": [
-    "Calcul rigoureux de l'évolution sur fenêtre temporelle réelle (30 jours calendaires)",
-    "Distinction nette entre variation brute de SST et dérive d'anomalie",
-    "Affichage précis des dates effectives comparées",
-    "Réserve scientifique de la tendance séculaire aux régressions pluriannuelles (°C/décennie)",
-    "Échantillonnage spatial NOAA OISST adaptatif (grille 0.25°)",
-    "Pondération surfacique par le cosinus de la latitude",
-    "Console de diagnostic intégrée (Debug Modal)"
+    "Nouvelle interface : navigation par onglets, thèmes clair/sombre, mobile",
+    "Carte mondiale du jour issue de la grille NOAA OISST (fin des données simulées)",
+    "Ma côte : température de l'eau à n'importe quel point, géolocalisation, historique depuis 1982",
+    "Années : toutes les années superposées, bandes du réchauffement, classement",
+    "El Niño : indice ONI officiel du NOAA CPC et épisodes historiques",
+    "Chaleur : contenu thermique océanique NOAA NCEI en direct",
+    "Épisodes de chaleur persistante, export CSV et liens partageables"
   ]
 }

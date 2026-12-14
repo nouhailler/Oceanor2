@@ -1,5 +1,7 @@
 # 🧠 CONTEXT — Document de Référence Scientifique & Architecture d'Oceanor
 
+> **Note v3.0** : l'interface a été entièrement refondue (onglets, voir README) et toutes les données sont désormais issues des API NOAA en direct. Les sections décrivant les anciens composants (menu hamburger, visite guidée, modales) sont historiques.
+
 Ce document fournit le contexte scientifique, technique et fonctionnel complet du projet **Oceanor**, à destination des développeurs, scientifiques et contributeurs.
 
 ---
@@ -125,7 +127,7 @@ Bassin peu profond tempéré à forte productivité biologique et économique, t
 - **Moteur Graphique** : HTML5 Canvas 2D natif, calibré en résolution Retina (`window.devicePixelRatio`).
 - **Gestionnaire d'état** : React Hooks modulaires (`useState`, `useEffect`, `useCallback`, `useRef`, `useMemo`).
 - **PWA & Offline** : Service Worker `/sw.js` (Scope `/`), Manifeste `manifest.json`.
-- **Serverless Edge** : Cloudflare Pages Functions (`functions/api/data.ts`) avec cache CDN mondial.
+- **Serverless Edge** : Cloudflare Pages Functions (`functions/api/[[route]].ts` → `server/oceanApi.ts`) avec cache CDN mondial.
 
 ---
 

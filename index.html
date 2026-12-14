@@ -2,6 +2,11 @@
 <html lang="fr" class="dark">
   <head>
     <script>
+      // 0. Thème appliqué avant le premier rendu (évite le flash)
+      try {
+        var t = localStorage.getItem('oceanor-theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.className = t;
+      } catch (e) {}
       // 1. Désinscrire immédiatement les anciens Service Workers en preview iframe
       if ('serviceWorker' in navigator && (window.self !== window.top || window.location.hostname === 'localhost' || window.location.hostname.includes('run.app'))) {
         try {
@@ -19,13 +24,13 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Oceanor - NOAA SST Dashboard</title>
+    <title>Oceanor — L'état de l'océan aujourd'hui</title>
     <meta name="description" content="Tableau de bord océanique haute précision pour visualiser les températures de surface de la mer (SST) et anomalies climatiques NOAA OISST v2.1 avec support hors-ligne." />
     <meta property="og:title" content="Oceanor - NOAA SST Dashboard" />
     <meta property="og:description" content="Tableau de bord océanique haute précision pour visualiser les températures de surface de la mer (SST) et anomalies climatiques NOAA OISST v2.1 avec support hors-ligne." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#090d16" />
+    <meta name="theme-color" content="#060a13" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Oceanor" />
@@ -36,15 +41,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   </head>
-  <body style="background-color: #070b14; color: #f8fafc; margin: 0; min-height: 100vh;" class="bg-[#070b14] text-slate-100 antialiased selection:bg-cyan-500/20 selection:text-cyan-200 min-h-screen">
+  <body>
     <div id="root">
-      <div style="min-height: 100vh; background-color: #070b14; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
-        <div style="width: 56px; height: 56px; border-radius: 16px; background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(6, 182, 212, 0.3); display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 16px; box-shadow: 0 10px 25px rgba(6, 182, 212, 0.2);">
-          🌊
-        </div>
-        <div style="font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: -0.02em;">Oceanor</div>
-        <div style="font-size: 13px; color: #38bdf8; margin-top: 6px; font-weight: 500;">Initialisation du tableau de bord océanique...</div>
-        <div style="font-size: 11px; color: #64748b; margin-top: 10px; font-mono;">NOAA OISST v2.1 • Normales 1991–2020</div>
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
+        <div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#38bdf8,#06b6d4,#6366f1);box-shadow:0 12px 30px rgba(6,182,212,.3);"></div>
+        <div style="font-size:18px;font-weight:600;letter-spacing:-.02em;">Oceanor</div>
+        <div style="font-size:12px;opacity:.6;">Connexion aux données NOAA…</div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
