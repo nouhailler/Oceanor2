@@ -397,13 +397,24 @@ export const ObservationSection: React.FC<ObservationSectionProps> = ({
             )}
           </div>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800/80 leading-tight">
-            {dataSource === 'fallback' ? (
-              <><strong>Rigueur scientifique :</strong> les données affichées étant artificielles suite à l'indisponibilité des serveurs NOAA, aucun calcul d'évolution ou de tendance climatique n'est calculé.</>
-            ) : (
-              <><strong>Rigueur scientifique :</strong> une variation sur {daysSpan} jours est une fluctuation à court terme (météorologique ou saisonnière). Les termes « tendance climatique » ou « réchauffement durable » sont réservés aux analyses statistiques adaptées (pluriannuelles).</>
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+              {dataSource === 'fallback' ? (
+                <><strong>Rigueur scientifique :</strong> les données affichées étant artificielles suite à l'indisponibilité des serveurs NOAA, aucun calcul d'évolution ou de tendance climatique n'est calculé.</>
+              ) : (
+                <><strong>Rigueur scientifique :</strong> une variation sur {daysSpan} jours est une fluctuation à court terme (météorologique ou saisonnière). Pour distinguer la variabilité saisonnière des changements persistants, comparez deux périodes de même saison.</>
+              )}
+            </p>
+            {onJumpToExplorer && (
+              <button
+                onClick={onJumpToExplorer}
+                className="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 transition-colors cursor-pointer flex items-center gap-1 group pt-1"
+              >
+                <span>Comparer deux périodes de même saison</span>
+                <ArrowDown className="w-3.5 h-3.5 group-hover:translate-y-0.5 transition-transform" />
+              </button>
             )}
-          </p>
+          </div>
         </div>
 
         {/* ========================================================

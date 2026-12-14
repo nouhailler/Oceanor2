@@ -279,7 +279,8 @@ export default function App() {
 
         {/* 03 — COMPRENDRE LE LIEN CLIMATIQUE */}
         <ClimateUnderstandingSection
-          onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
+          theme={theme}
+          onOpenEncyclopedia={(termId?: string) => setIsEncyclopediaOpen(true)}
         />
 
         {/* 04 — EXPLORER LES DONNÉES */}

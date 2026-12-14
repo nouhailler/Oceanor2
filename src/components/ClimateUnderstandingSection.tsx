@@ -1,13 +1,16 @@
 import React from 'react';
 import { SectionHeader } from './SectionHeader';
+import { OceanHeatContentPanel } from './OceanHeatContentPanel';
 import { Flame, Wind, Fish, BookOpen, ArrowRight, ShieldCheck, Waves } from 'lucide-react';
 
 interface ClimateUnderstandingSectionProps {
-  onOpenEncyclopedia: () => void;
+  onOpenEncyclopedia: (termId?: string) => void;
+  theme?: 'dark' | 'light';
 }
 
 export const ClimateUnderstandingSection: React.FC<ClimateUnderstandingSectionProps> = ({
-  onOpenEncyclopedia
+  onOpenEncyclopedia,
+  theme = 'dark'
 }) => {
   return (
     <section className="mb-14">
@@ -19,7 +22,7 @@ export const ClimateUnderstandingSection: React.FC<ClimateUnderstandingSectionPr
       />
 
       {/* Les 3 piliers d'explication */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {/* ========================================================
             Pilier 1 : L'océan stocke la chaleur
            ======================================================== */}
@@ -129,6 +132,12 @@ export const ClimateUnderstandingSection: React.FC<ClimateUnderstandingSectionPr
         </div>
       </div>
 
+      {/* MODULE DÉDIÉ : DISTINCTION SST (Surface) VS OHC (Chaleur Stockée en Profondeur) */}
+      <OceanHeatContentPanel
+        theme={theme}
+        onOpenEncyclopedia={onOpenEncyclopedia}
+      />
+
       {/* Passerelle directe vers l'Encyclopédie pour approfondir */}
       <div className="p-5 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-blue-500/10 to-indigo-500/10 dark:from-cyan-950/40 dark:via-blue-950/30 dark:to-slate-900 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
@@ -140,13 +149,13 @@ export const ClimateUnderstandingSection: React.FC<ClimateUnderstandingSectionPr
               Envie d'explorer les notions scientifiques en détail ?
             </h4>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Consultez notre Encyclopédie climatique : 18 fiches détaillées (AMOC, bouées Argo, OISST v2.1, Indice ONI, El Niño...).
+              Consultez notre Encyclopédie climatique : 18 fiches détaillées (AMOC, bouées Argo, Contenu Thermique OHC, OISST v2.1, Indice ONI, El Niño...).
             </p>
           </div>
         </div>
 
         <button
-          onClick={onOpenEncyclopedia}
+          onClick={() => onOpenEncyclopedia()}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer shrink-0"
         >
           <span>Ouvrir l'Encyclopédie</span>

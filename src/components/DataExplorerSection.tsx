@@ -5,8 +5,9 @@ import { Controls } from './Controls';
 import { ClimateInterpretationPanel } from './ClimateInterpretationPanel';
 import { OceanChart } from './OceanChart';
 import { WorldOceanAnomalyMap } from './WorldOceanAnomalyMap';
+import { SeasonalComparisonPanel } from './SeasonalComparisonPanel';
 import { InfoTooltip } from './InfoTooltip';
-import { Database, Globe, Compass, Shield } from 'lucide-react';
+import { Database, Globe, Compass, Shield, Scale } from 'lucide-react';
 
 interface DataExplorerSectionProps {
   zones: Record<string, GeographicZone>;
@@ -47,7 +48,7 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
   theme,
   onOpenEncyclopedia
 }) => {
-  const [explorerView, setExplorerView] = React.useState<'chart' | 'map' | 'both'>('both');
+  const [explorerView, setExplorerView] = React.useState<'both' | 'chart' | 'map' | 'comparison'>('both');
 
   return (
     <section id="section-04" className="mb-14 scroll-mt-20">
@@ -83,9 +84,9 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
         onOpenEncyclopedia={onOpenEncyclopedia}
       />
 
-      {/* 3. Sélecteur de mode de visualisation (Graphique vs Carte planétaire vs Vue combinée) */}
+      {/* 3. Sélecteur de mode de visualisation */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0b1324] border border-slate-200 dark:border-slate-800 rounded-xl p-2 shadow-xs">
-        <div className="flex items-center gap-1.5 text-xs font-semibold">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           <span className="text-slate-500 dark:text-slate-400 mr-1.5 hidden sm:inline">Visualisation :</span>
           <button
             onClick={() => setExplorerView('both')}
@@ -95,18 +96,18 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <span>⚡ Vue Combinée (Carte & Graphique)</span>
+            <span>⚡ Vue Complète</span>
           </button>
           <button
-            onClick={() => setExplorerView('map')}
+            onClick={() => setExplorerView('comparison')}
             className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-              explorerView === 'map'
+              explorerView === 'comparison'
                 ? 'bg-cyan-600 text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <Globe className="w-3.5 h-3.5" />
-            <span>Carte Mondiale des Anomalies</span>
+            <Scale className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Comparateur de Périodes (Iso-Saisonnier)</span>
           </button>
           <button
             onClick={() => setExplorerView('chart')}
@@ -118,6 +119,17 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
           >
             <span>📈 Graphique Temporel</span>
           </button>
+          <button
+            onClick={() => setExplorerView('map')}
+            className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+              explorerView === 'map'
+                ? 'bg-cyan-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Carte Mondiale</span>
+          </button>
         </div>
 
         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
@@ -125,7 +137,17 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
         </div>
       </div>
 
-      {/* 4. Carte Mondiale des Anomalies Océaniques */}
+      {/* 4. Comparateur de Deux Périodes de Même Saison (Iso-Saisonnier) */}
+      {(explorerView === 'comparison' || explorerView === 'both') && (
+        <SeasonalComparisonPanel
+          zone={currentZoneConfig}
+          currentData={data}
+          theme={theme}
+          onOpenEncyclopedia={onOpenEncyclopedia}
+        />
+      )}
+
+      {/* 5. Carte Mondiale des Anomalies Océaniques */}
       {(explorerView === 'map' || explorerView === 'both') && (
         <div className="mb-6">
           <WorldOceanAnomalyMap
@@ -138,7 +160,7 @@ export const DataExplorerSection: React.FC<DataExplorerSectionProps> = ({
         </div>
       )}
 
-      {/* 5. Graphique Canvas interactif Haute Précision */}
+      {/* 6. Graphique Canvas interactif Haute Précision */}
       {(explorerView === 'chart' || explorerView === 'both') && (
         <OceanChart
           data={data}
