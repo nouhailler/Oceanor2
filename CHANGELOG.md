@@ -5,6 +5,18 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [3.0.0] — 2026-12-14
+
+### Refonte complète — données NOAA en direct & nouvelle interface
+- **Fin des données statiques et simulées** : suppression du générateur de séries de secours (`datasetFallback.ts`), de la carte mondiale calculée par formules (`mapService.ts`), des séries de contenu thermique codées en dur (`oceanHeatContentService.ts`) et de la comparaison saisonnière basée sur des données générées. Hors ligne, seule la dernière réponse réelle est affichée (« Copie locale »).
+- **API unifiée** (`server/oceanApi.ts`), partagée entre Cloudflare Pages (`functions/api/[[route]].ts`) et le serveur de dev : `/api/data`, `/api/map`, `/api/point`, `/api/enso`, `/api/ohc`.
+- **Nouvelle interface** : navigation par onglets (Aujourd'hui, Explorer, Années, Ma côte, El Niño, Chaleur, Comprendre), design system clair/sombre, barre de navigation mobile, graphiques SVG interactifs.
+- **Nouvelles fonctionnalités** : carte mondiale du jour cliquable ; « Ma côte » (géolocalisation, plages, historique d'un point depuis 1982) ; années superposées, bandes du réchauffement et classement ; indice ONI officiel et épisodes El Niño / La Niña ; contenu thermique NCEI ; détection d'épisodes de chaleur persistante ; export CSV et liens partageables.
+- Suppression des modules de prototypage (menu hamburger, visite guidée, console de debug, modales multiples) et des dépendances inutilisées.
+- Nouveaux tests unitaires (`tests/analysis.test.ts`, `tests/server.test.ts`).
+
+---
+
 ## [2.6.2] — 2026-10-11
 
 ### 🔬 Corrigé & Amélioré — Rigueur Scientifique de la Dynamique Temporelle & Distinction ENSO / Indice ONI

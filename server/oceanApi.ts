@@ -1,0 +1,431 @@
+/**
+ * Oceanor — couche API partagée (Cloudflare Pages Functions + serveur de dev Vite).
+ *
+ * Toutes les valeurs servies proviennent de sources publiques officielles, interrogées à la demande :
+ *  - NOAA OISST v2.1 (ERDDAP CoastWatch) : séries régionales, carte mondiale du jour, séries ponctuelles
+ *  - NOAA CPC : indice ONI (El Niño / La Niña)
+ *  - NOAA NCEI : contenu thermique océanique (0-700 m et 0-2000 m)
+ *
+ * Aucune donnée n'est simulée : si une source est indisponible, l'API renvoie une erreur explicite.
+ */
+
+export const ERDDAP_BASE = 'https://coastwatch.pfeg.noaa.gov/erddap/griddap';
+/** Jeu « final » (latence ~2 semaines) : référence pour les séries longues. */
+export const DATASET_FINAL = 'ncdcOisst21Agg';
+/** Jeu « quasi temps réel » (latence ~1-2 jours) : utilisé pour l'état le plus récent. */
+export const DATASET_NRT = 'ncdcOisst21NrtAgg';
+
+export const ONI_URL = 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt';
+export const OHC_URLS = {
+  '700': 'https://www.ncei.noaa.gov/data/oceans/woa/DATA_ANALYSIS/3M_HEAT_CONTENT/DATA/basin/yearly/h22-w0-700m.dat',
+  '2000': 'https://www.ncei.noaa.gov/data/oceans/woa/DATA_ANALYSIS/3M_HEAT_CONTENT/DATA/basin/yearly/h22-w0-2000m.dat'
+} as const;
+
+export interface ZoneBox {
+  lat: [number, number];
+  lon: [number, number]; // degrés Est 0-360
+}
+
+export const API_ZONES: Record<string, ZoneBox> = {
+  nino34: { lat: [-5, 5], lon: [190, 240] },
+  global: { lat: [-60, 60], lon: [0.125, 359.875] },
+  northAtlantic: { lat: [0, 60], lon: [280, 359.875] },
+  tropicalPacific: { lat: [-20, 20], lon: [180, 280] },
+  northPacific: { lat: [0, 60], lon: [180, 260] },
+  mediterranean: { lat: [30, 46], lon: [0.125, 36] },
+  northSea: { lat: [51, 62], lon: [0.125, 10] },
+  southernOcean: { lat: [-70, -50], lon: [0.125, 359.875] }
+};
+
+export const API_TIME_RANGES: Record<string, { days: number | null; stepDays: number }> = {
+  '30days': { days: 30, stepDays: 1 },
+  '1year': { days: 365, stepDays: 2 },
+  '5years': { days: 365 * 5, stepDays: 7 },
+  '10years': { days: 365 * 10, stepDays: 14 },
+  all: { days: null, stepDays: 30 }
+};
+
+const MAX_ROWS = 200_000;
+const STRIDES = [1, 2, 4, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64];
+
+/** Choisit le pas spatial (indices de grille 0,25°) pour borner le volume de la requête ERDDAP. */
+export function chooseSpatialStride(zone: ZoneBox, timeSteps: number): number {
+  const latCells = Math.abs(zone.lat[1] - zone.lat[0]) / 0.25;
+  const lonCells = Math.abs(zone.lon[1] - zone.lon[0]) / 0.25;
+  for (const s of STRIDES) {
+    const cells = Math.max(1, Math.ceil(latCells / s)) * Math.max(1, Math.ceil(lonCells / s));
+    if (cells * timeSteps <= MAX_ROWS) return s;
+  }
+  return STRIDES[STRIDES.length - 1];
+}
+
+export function isoDay(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+export interface ErddapTable {
+  columnNames: string[];
+  rows: any[][];
+}
+
+export function asTable(json: any): ErddapTable {
+  if (!json?.table?.rows || !json?.table?.columnNames) {
+    throw new Error('Réponse ERDDAP inattendue');
+  }
+  return json.table as ErddapTable;
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
+
+/** Agrège une table ERDDAP (time, zlev, lat, lon, sst, anom) en moyenne journalière pondérée par cos(lat). */
+export function aggregateZoneTable(table: ErddapTable) {
+  const { columnNames, rows } = table;
+  const ti = columnNames.indexOf('time');
+  const li = columnNames.findIndex((c) => c.toLowerCase().startsWith('lat'));
+  const si = columnNames.indexOf('sst');
+  const ai = columnNames.indexOf('anom');
+  if (ti < 0 || si < 0) throw new Error('Colonnes ERDDAP manquantes');
+
+  const buckets = new Map<string, { s: number; sw: number; a: number; aw: number }>();
+  for (const row of rows) {
+    const day = String(row[ti]).slice(0, 10);
+    const w = li >= 0 && isNum(row[li]) ? Math.max(1e-4, Math.cos((row[li] * Math.PI) / 180)) : 1;
+    let b = buckets.get(day);
+    if (!b) buckets.set(day, (b = { s: 0, sw: 0, a: 0, aw: 0 }));
+    if (isNum(row[si])) { b.s += row[si] * w; b.sw += w; }
+    if (ai >= 0 && isNum(row[ai])) { b.a += row[ai] * w; b.aw += w; }
+  }
+
+  const out: { date: string; timestamp: number; sst: number; anom: number | null }[] = [];
+  for (const [date, b] of buckets) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || b.sw === 0) continue;
+    out.push({
+      date,
+      timestamp: Date.parse(`${date}T12:00:00Z`),
+      sst: round(b.s / b.sw),
+      anom: b.aw > 0 ? round(b.a / b.aw) : null
+    });
+  }
+  out.sort((x, y) => x.timestamp - y.timestamp);
+  return out;
+}
+
+export interface MapGrid {
+  date: string;
+  lats: number[];
+  lons: number[]; // -180..180, croissant
+  sst: (number | null)[]; // row-major [latIndex * lons.length + lonIndex]
+  anom: (number | null)[];
+}
+
+/** Convertit une table ERDDAP de grille en grille compacte, longitudes ramenées en -180..180. */
+export function tableToGrid(table: ErddapTable): MapGrid {
+  const { columnNames, rows } = table;
+  const ti = columnNames.indexOf('time');
+  const li = columnNames.findIndex((c) => c.toLowerCase().startsWith('lat'));
+  const oi = columnNames.findIndex((c) => c.toLowerCase().startsWith('lon'));
+  const si = columnNames.indexOf('sst');
+  const ai = columnNames.indexOf('anom');
+  if (li < 0 || oi < 0 || si < 0) throw new Error('Colonnes ERDDAP manquantes');
+
+  const toPM = (lon: number) => (lon > 180 ? lon - 360 : lon);
+  const latSet = new Set<number>();
+  const lonSet = new Set<number>();
+  for (const r of rows) {
+    latSet.add(round(r[li], 3));
+    lonSet.add(round(toPM(r[oi]), 3));
+  }
+  const lats = [...latSet].sort((a, b) => a - b);
+  const lons = [...lonSet].sort((a, b) => a - b);
+  const latIdx = new Map(lats.map((v, i) => [v, i]));
+  const lonIdx = new Map(lons.map((v, i) => [v, i]));
+  const n = lats.length * lons.length;
+  const sst: (number | null)[] = new Array(n).fill(null);
+  const anom: (number | null)[] = new Array(n).fill(null);
+  let date = '';
+  for (const r of rows) {
+    if (!date && ti >= 0) date = String(r[ti]).slice(0, 10);
+    const k = latIdx.get(round(r[li], 3))! * lons.length + lonIdx.get(round(toPM(r[oi]), 3))!;
+    if (isNum(r[si])) sst[k] = round(r[si], 1);
+    if (ai >= 0 && isNum(r[ai])) anom[k] = round(r[ai], 2);
+  }
+  return { date, lats, lons, sst, anom };
+}
+
+export interface OniPoint {
+  season: string;
+  year: number;
+  total: number;
+  anom: number;
+}
+
+/** Parse le fichier texte CPC « oni.ascii.txt » (SEAS YR TOTAL ANOM). */
+export function parseOni(text: string): OniPoint[] {
+  const out: OniPoint[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.trim().match(/^([A-Z]{3})\s+(\d{4})\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/);
+    if (m) out.push({ season: m[1], year: Number(m[2]), total: Number(m[3]), anom: Number(m[4]) });
+  }
+  return out;
+}
+
+export interface OhcPoint {
+  year: number;
+  value: number; // zettajoules (10^21 J)
+  se: number | null;
+}
+
+/** Parse un fichier annuel NCEI (YEAR WO WOse NH NHse SH SHse) en unités 10^22 J -> ZJ. */
+export function parseNceiOhc(text: string): OhcPoint[] {
+  const out: OhcPoint[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const parts = line.trim().split(/\s+/).map(Number);
+    if (parts.length < 2 || parts.some((p) => Number.isNaN(p))) continue;
+    const [yr, wo, se] = parts;
+    if (yr < 1900 || yr > 2200) continue;
+    out.push({ year: Math.floor(yr), value: round(wo * 10, 1), se: isNum(se) ? round(se * 10, 1) : null });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Transport
+// ---------------------------------------------------------------------------
+
+type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+const memo = new Map<string, { at: number; value: unknown }>();
+
+async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
+  const value = await fn();
+  memo.set(key, { at: Date.now(), value });
+  if (memo.size > 200) memo.delete(memo.keys().next().value as string);
+  return value;
+}
+
+async function getJson(fetchFn: FetchLike, url: string, timeoutMs = 25000): Promise<any> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetchFn(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status} (${new URL(url).hostname})`);
+    return await res.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function getText(fetchFn: FetchLike, url: string, timeoutMs = 20000): Promise<string> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetchFn(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status} (${new URL(url).hostname})`);
+    return await res.text();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/** Interroge d'abord le jeu quasi temps réel, puis le jeu final en secours. */
+async function erddapLatest(fetchFn: FetchLike, query: string) {
+  let lastErr: unknown;
+  for (const ds of [DATASET_NRT, DATASET_FINAL]) {
+    try {
+      return { table: asTable(await getJson(fetchFn, `${ERDDAP_BASE}/${ds}.json?${query}`)), dataset: ds };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+const clampLat = (v: number) => Math.min(89.875, Math.max(-89.875, v));
+const clampLon = (v: number) => Math.min(359.875, Math.max(0.125, v));
+const box = (lat: [number, number], lon: [number, number], stride: number) =>
+  `[(${lat[0]}):${stride}:(${lat[1]})][(${lon[0]}):${stride}:(${lon[1]})]`;
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+export async function getZoneSeries(fetchFn: FetchLike, zoneId: string, rangeId: string) {
+  const zone = API_ZONES[zoneId];
+  const range = API_TIME_RANGES[rangeId];
+  if (!zone || !range) throw new HttpError(400, 'Zone ou période inconnue');
+
+  return cached(`zone:${zoneId}:${rangeId}`, 6 * 3600_000, async () => {
+    const steps = range.days ? range.days / range.stepDays : (new Date().getUTCFullYear() - 1981) * (365 / range.stepDays);
+    const stride = chooseSpatialStride(zone, steps);
+    // Pour les fenêtres relatives on utilise la syntaxe d'indices (last-N), pour l'historique une date.
+    const time = range.days
+      ? `[last-${range.days}:${range.stepDays}:last]`
+      : `[(1982-01-01T12:00:00Z):${range.stepDays}:last]`;
+    const sp = `[(0.0)]${box(zone.lat, zone.lon, stride)}`;
+    const query = `sst${time}${sp},anom${time}${sp}`;
+    const table = asTable(await getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?${query}`, 45000));
+    const data = aggregateZoneTable(table);
+    if (!data.length) throw new HttpError(502, 'Aucune donnée NOAA pour cette requête');
+    return {
+      success: true,
+      zone: zoneId,
+      timeRange: rangeId,
+      resolutionDeg: stride * 0.25,
+      stepDays: range.stepDays,
+      dataset: DATASET_FINAL,
+      source: 'NOAA OISST v2.1 — ERDDAP CoastWatch',
+      generatedAt: new Date().toISOString(),
+      data
+    };
+  });
+}
+
+export async function getGlobalMap(fetchFn: FetchLike) {
+  return cached('map', 3 * 3600_000, async () => {
+    const stride = 8; // 2°
+    const sp = `[(last)][(0.0)]${box([-89.875, 89.875], [0.125, 359.875], stride)}`;
+    const { table, dataset } = await erddapLatest(fetchFn, `sst${sp},anom${sp}`);
+    const grid = tableToGrid(table);
+    return {
+      success: true,
+      dataset,
+      resolutionDeg: stride * 0.25,
+      source: 'NOAA OISST v2.1 — ERDDAP CoastWatch',
+      generatedAt: new Date().toISOString(),
+      ...grid
+    };
+  });
+}
+
+export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: number) {
+  if (!Number.isFinite(latIn) || !Number.isFinite(lonIn) || Math.abs(latIn) > 90 || Math.abs(lonIn) > 360) {
+    throw new HttpError(400, 'Coordonnées invalides');
+  }
+  const lon360 = ((lonIn % 360) + 360) % 360;
+  const key = `pt:${latIn.toFixed(2)}:${lon360.toFixed(2)}`;
+  return cached(key, 6 * 3600_000, async () => {
+    // 1. Recherche de la maille océanique la plus proche (les mailles terrestres sont nulles)
+    let nearest: { lat: number; lon: number; d: number } | null = null;
+    let dataset = DATASET_FINAL;
+    for (const [radius, stride] of [[0.5, 1], [2, 2]] as const) {
+      const lat: [number, number] = [clampLat(latIn - radius), clampLat(latIn + radius)];
+      const lon: [number, number] = [clampLon(lon360 - radius), clampLon(lon360 + radius)];
+      const res = await erddapLatest(fetchFn, `sst[(last)][(0.0)]${box(lat, lon, stride)}`);
+      dataset = res.dataset;
+      const { columnNames, rows } = res.table;
+      const li = columnNames.findIndex((c) => c.toLowerCase().startsWith('lat'));
+      const oi = columnNames.findIndex((c) => c.toLowerCase().startsWith('lon'));
+      const si = columnNames.indexOf('sst');
+      for (const r of rows) {
+        if (!isNum(r[si])) continue;
+        const d = (r[li] - latIn) ** 2 + (r[oi] - lon360) ** 2;
+        if (!nearest || d < nearest.d) nearest = { lat: r[li], lon: r[oi], d };
+      }
+      if (nearest) break;
+    }
+    if (!nearest) throw new HttpError(404, 'Aucune maille océanique à proximité de ce point');
+
+    const pt = `[(0.0)][(${nearest.lat})][(${nearest.lon})]`;
+    const recentT = '[last-400:1:last]';
+    const histT = '[(1982-01-01T12:00:00Z):5:last]';
+    const [recent, history] = await Promise.all([
+      getJson(fetchFn, `${ERDDAP_BASE}/${dataset}.json?sst${recentT}${pt},anom${recentT}${pt}`),
+      getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?sst${histT}${pt},anom${histT}${pt}`, 45000)
+    ]);
+    return {
+      success: true,
+      requested: { lat: latIn, lon: lonIn > 180 ? lonIn - 360 : lonIn },
+      cell: { lat: nearest.lat, lon: nearest.lon > 180 ? nearest.lon - 360 : nearest.lon },
+      dataset,
+      source: 'NOAA OISST v2.1 — ERDDAP CoastWatch',
+      generatedAt: new Date().toISOString(),
+      recent: aggregateZoneTable(asTable(recent)),
+      history: aggregateZoneTable(asTable(history))
+    };
+  });
+}
+
+export async function getOni(fetchFn: FetchLike) {
+  return cached('oni', 12 * 3600_000, async () => {
+    const data = parseOni(await getText(fetchFn, ONI_URL));
+    if (!data.length) throw new HttpError(502, 'Indice ONI illisible');
+    return { success: true, source: 'NOAA Climate Prediction Center — ONI (ERSST v5)', url: ONI_URL, generatedAt: new Date().toISOString(), data };
+  });
+}
+
+export async function getOhc(fetchFn: FetchLike) {
+  return cached('ohc', 24 * 3600_000, async () => {
+    const [r700, r2000] = await Promise.allSettled([
+      getText(fetchFn, OHC_URLS['700']).then(parseNceiOhc),
+      getText(fetchFn, OHC_URLS['2000']).then(parseNceiOhc)
+    ]);
+    const s700 = r700.status === 'fulfilled' ? r700.value : [];
+    const s2000 = r2000.status === 'fulfilled' ? r2000.value : [];
+    if (!s700.length && !s2000.length) throw new HttpError(502, 'Séries NCEI indisponibles');
+    return {
+      success: true,
+      source: 'NOAA NCEI — Global Ocean Heat Content (anomalies vs 1955-2006)',
+      unit: 'ZJ (10^21 J)',
+      generatedAt: new Date().toISOString(),
+      ohc700: s700,
+      ohc2000: s2000
+    };
+  });
+}
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+const CACHE_SECONDS: Record<string, number> = { data: 21600, map: 10800, point: 21600, enso: 43200, ohc: 86400 };
+
+/** Routeur unique : /api/data, /api/map, /api/point, /api/enso, /api/ohc, /api/health */
+export async function handleApiRequest(request: Request, fetchFn: FetchLike = fetch): Promise<Response> {
+  const url = new URL(request.url);
+  const route = url.pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*'
+  };
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: { ...headers, 'Access-Control-Allow-Methods': 'GET, OPTIONS' } });
+  }
+  try {
+    let body: unknown;
+    const q = url.searchParams;
+    switch (route) {
+      case 'data':
+        body = await getZoneSeries(fetchFn, q.get('zoneId') || 'global', q.get('timeRange') || '1year');
+        break;
+      case 'map':
+        body = await getGlobalMap(fetchFn);
+        break;
+      case 'point':
+        body = await getPointSeries(fetchFn, Number(q.get('lat')), Number(q.get('lon')));
+        break;
+      case 'enso':
+        body = await getOni(fetchFn);
+        break;
+      case 'ohc':
+        body = await getOhc(fetchFn);
+        break;
+      case 'health':
+        body = { success: true, time: new Date().toISOString() };
+        break;
+      default:
+        throw new HttpError(404, `Route inconnue : /api/${route}`);
+    }
+    headers['Cache-Control'] = `public, max-age=${Math.min(3600, CACHE_SECONDS[route] ?? 0)}, s-maxage=${CACHE_SECONDS[route] ?? 0}`;
+    return new Response(JSON.stringify(body), { status: 200, headers });
+  } catch (err: any) {
+    const status = err instanceof HttpError ? err.status : 502;
+    const message = err?.name === 'AbortError' ? 'Délai dépassé en interrogeant la NOAA' : err?.message || 'Erreur source NOAA';
+    headers['Cache-Control'] = 'no-store';
+    return new Response(JSON.stringify({ success: false, error: message }), { status, headers });
+  }
+}

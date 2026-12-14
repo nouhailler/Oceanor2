@@ -2,478 +2,165 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-
-import React, { useState, useEffect } from 'react';
-import { useOceanData } from './hooks/useOceanData';
+import React, { useEffect, useState } from 'react';
+import { Moon, Sun, Globe2, LineChart as LineIcon, CalendarRange, MapPin, Waves, Flame, BookOpen, WifiOff, Download } from 'lucide-react';
+import { useTheme } from './hooks/useTheme';
+import { useApi } from './hooks/useApi';
 import { useAppUpdater } from './hooks/useAppUpdater';
-import { Header } from './components/Header';
-import { IntroductionSection } from './components/IntroductionSection';
-import { ObservationSection } from './components/ObservationSection';
-import { ClimateUnderstandingSection } from './components/ClimateUnderstandingSection';
-import { DataExplorerSection } from './components/DataExplorerSection';
-import { AboutModal } from './components/AboutModal';
-import { ClimateEncyclopediaModal } from './components/ClimateEncyclopediaModal';
-import { HamburgerMenu } from './components/HamburgerMenu';
-import { SystemSettingsModal } from './components/SystemSettingsModal';
-import { LegalOnboardingModal } from './components/LegalOnboardingModal';
-import { ContextualTour } from './components/ContextualTour';
-import { InstallAppModal } from './components/InstallAppModal';
+import { useRoute, VIEWS, ViewId } from './lib/router';
+import type { MapResponse } from './types';
+import { OverviewView } from './views/OverviewView';
+import { ExplorerView } from './views/ExplorerView';
+import { ClimateView } from './views/ClimateView';
+import { PointView } from './views/PointView';
+import { EnsoView } from './views/EnsoView';
+import { HeatView } from './views/HeatView';
+import { LearnView } from './views/LearnView';
 import { UpdateNotificationToast } from './components/UpdateNotificationToast';
-import { ConnectivityNotice } from './components/ConnectivityNotice';
-import { DebugModal } from './components/DebugModal';
-import { BookOpen, Compass, Layers, Eye, ArrowUp, Scale, Settings, Bug } from 'lucide-react';
+
+const ICONS: Record<ViewId, React.ReactNode> = {
+  overview: <Globe2 className="h-4 w-4" />,
+  explorer: <LineIcon className="h-4 w-4" />,
+  climate: <CalendarRange className="h-4 w-4" />,
+  point: <MapPin className="h-4 w-4" />,
+  enso: <Waves className="h-4 w-4" />,
+  heat: <Flame className="h-4 w-4" />,
+  learn: <BookOpen className="h-4 w-4" />
+};
 
 export default function App() {
-  const {
-    data,
-    loading,
-    error,
-    dataSource,
-    lastUpdated,
-    isOffline,
-    selectedZone,
-    selectedTimeRange,
-    setSelectedZone,
-    setSelectedTimeRange,
-    metrics,
-    refresh,
-    zones,
-    timeRanges
-  } = useOceanData('nino34', '5years');
+  const { isDark, toggleTheme } = useTheme();
+  const { route, navigate } = useRoute();
+  const mapState = useApi<MapResponse>('/api/map');
+  const updater = useAppUpdater();
+  const [offline, setOffline] = useState(() => !navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
 
-  // Système de mise à jour de l'application
-  const {
-    currentVersion,
-    releaseDate,
-    lastCheckDate,
-    isChecking: isCheckingUpdates,
-    updateAvailable,
-    remoteInfo,
-    statusMessage: updateStatusMessage,
-    autoUpdateEnabled,
-    setAutoUpdateEnabled,
-    checkForUpdates,
-    forceUpdate,
-    applyUpdate,
-    dismissNotification
-  } = useAppUpdater();
-
-  const [pwaPrompt, setPwaPrompt] = useState<any>(null);
-  const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const [isEncyclopediaOpen, setIsEncyclopediaOpen] = useState(false);
-  const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
-  const [isSystemSettingsOpen, setIsSystemSettingsOpen] = useState(false);
-  const [isLegalOpen, setIsLegalOpen] = useState(false);
-  const [isTourActive, setIsTourActive] = useState(false);
-  const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
-  const [isDebugOpen, setIsDebugOpen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        return new URLSearchParams(window.location.search).has('debug');
-      } catch (_) {}
-    }
-    return false;
-  });
-  const [showScrollTop, setShowScrollTop] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('oceanor-theme');
-        if (saved === 'light' || saved === 'dark') return saved;
-        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-          return 'light';
-        }
-      } catch (_) {}
-    }
-    return 'dark';
-  });
-
-  // Vérification de l'acceptation légale au premier lancement
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const legalAccepted = localStorage.getItem('oceanor-legal-accepted');
-        if (legalAccepted !== 'true') {
-          setIsLegalOpen(true);
-        }
-      } catch (_) {}
-    }
-  }, []);
-
-  const handleAcceptLegal = (startTour: boolean = false) => {
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('oceanor-legal-accepted', 'true');
-      } catch (_) {}
-    }
-    setIsLegalOpen(false);
-    if (startTour) {
-      setTimeout(() => {
-        setIsTourActive(true);
-      }, 300);
-    }
-  };
-
-  // Synchronisation du thème avec l'élément <html> racine
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'light') {
-      root.classList.remove('dark');
-      root.classList.add('light');
-    } else {
-      root.classList.remove('light');
-      root.classList.add('dark');
-    }
-    try {
-      localStorage.setItem('oceanor-theme', theme);
-    } catch (_) {}
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
-  // Suivi du défilement pour le bouton retour en haut
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 400);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Enregistrement sécurisé du Service Worker (uniquement en prod hors-iframe)
-  useEffect(() => {
-    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-      const isIframe = window.self !== window.top;
-      const isDevOrPreview =
-        window.location.hostname === 'localhost' ||
-        window.location.hostname.includes('run.app') ||
-        import.meta.env.DEV;
-
-      if (isIframe || isDevOrPreview) {
-        // En iframe de preview ou développement, purger les anciens Service Workers pour éviter l'écran blanc
-        navigator.serviceWorker.getRegistrations().then((regs) => {
-          regs.forEach((r) => r.unregister());
-        }).catch(() => {});
-      } else {
-        navigator.serviceWorker
-          .register('/sw.js', { scope: '/' })
-          .then((reg) => {
-            console.log('[Oceanor] Service Worker actif (scope /)', reg.scope);
-          })
-          .catch((err) => {
-            console.warn('[Oceanor] Erreur enregistrement SW:', err);
-          });
-      }
-    }
-
-    const handleBeforeInstall = (e: Event) => {
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    const bip = (e: Event) => {
       e.preventDefault();
-      setPwaPrompt(e);
+      setInstallPrompt(e);
     };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    window.addEventListener('beforeinstallprompt', bip);
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+      window.removeEventListener('beforeinstallprompt', bip);
     };
   }, []);
 
-  const handleInstallPWA = async () => {
-    if (!pwaPrompt) return;
-    pwaPrompt.prompt();
-    const { outcome } = await pwaPrompt.userChoice;
-    if (outcome === 'accepted') {
-      console.log('[Oceanor] PWA installée avec succès');
-    }
-    setPwaPrompt(null);
-  };
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+    const devOrFrame = import.meta.env.DEV || location.hostname === 'localhost' || window.self !== window.top;
+    if (devOrFrame) navigator.serviceWorker.getRegistrations().then((r) => r.forEach((x) => x.unregister())).catch(() => {});
+    else navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  }, []);
 
-  const scrollToSection = (sectionId: string) => {
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  useEffect(() => {
+    const label = VIEWS.find((v) => v.id === route.view)?.label;
+    document.title = route.view === 'overview' ? "Oceanor — L'état de l'océan aujourd'hui" : `${label} · Oceanor`;
+  }, [route.view]);
 
-  const currentZoneConfig = zones[selectedZone] || zones.nino34;
-  const currentTimeConfig = timeRanges[selectedTimeRange] || timeRanges['5years'];
+  const view = (() => {
+    switch (route.view) {
+      case 'explorer':
+        return <ExplorerView params={route.params} navigate={navigate} mapState={mapState} />;
+      case 'climate':
+        return <ClimateView params={route.params} navigate={navigate} />;
+      case 'point':
+        return <PointView params={route.params} navigate={navigate} mapState={mapState} />;
+      case 'enso':
+        return <EnsoView />;
+      case 'heat':
+        return <HeatView />;
+      case 'learn':
+        return <LearnView version={updater.currentVersion} onCheckUpdates={updater.checkForUpdates} checking={updater.isChecking} statusMessage={updater.statusMessage} />;
+      default:
+        return <OverviewView mapState={mapState} navigate={navigate} />;
+    }
+  })();
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#070b14] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
-      {/* 1. Barre de navigation supérieure */}
-      <Header
-        isOffline={isOffline}
-        onOpenHamburger={() => setIsHamburgerOpen(true)}
-        onOpenAbout={() => setIsAboutOpen(true)}
-        onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
-        onOpenSystemSettings={() => setIsSystemSettingsOpen(true)}
-        onOpenInstallModal={() => setIsInstallModalOpen(true)}
-        pwaPrompt={pwaPrompt}
-        onInstallPWA={handleInstallPWA}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
+    <div className="min-h-screen pb-24 md:pb-0">
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
+          <button onClick={() => navigate('overview')} className="flex items-center gap-2.5" aria-label="Accueil">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-indigo-500 text-white shadow-lg shadow-cyan-500/25">
+              <Waves className="h-5 w-5" />
+            </span>
+            <span className="text-lg font-semibold tracking-tight text-ink">Oceanor</span>
+          </button>
 
-      {/* Barre de navigation rapide entre les 4 sections */}
-      <div className="border-b border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-[#070b14]/70 backdrop-blur-md sticky top-16 z-30 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 overflow-x-auto no-scrollbar flex items-center justify-between gap-4">
-          <nav className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              onClick={() => scrollToSection('section-01')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
-            >
-              01 · Introduction
-            </button>
-            <span className="text-slate-300 dark:text-slate-700 text-xs">/</span>
-            <button
-              onClick={() => scrollToSection('section-02')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
-            >
-              02 · Ce que l'on observe
-            </button>
-            <span className="text-slate-300 dark:text-slate-700 text-xs">/</span>
-            <button
-              onClick={() => scrollToSection('section-03')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
-            >
-              03 · Comprendre le climat
-            </button>
-            <span className="text-slate-300 dark:text-slate-700 text-xs">/</span>
-            <button
-              onClick={() => scrollToSection('section-04')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-cyan-700 dark:text-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 rounded-lg transition-colors cursor-pointer"
-            >
-              04 · Explorer les données
-            </button>
+          <nav className="no-scrollbar ml-4 hidden flex-1 items-center gap-1 overflow-x-auto md:flex">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => navigate(v.id)}
+                className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
+                  route.view === v.id ? 'bg-surface-2 text-ink' : 'text-ink-3 hover:text-ink'
+                }`}
+              >
+                {ICONS[v.id]}
+                {v.label}
+              </button>
+            ))}
           </nav>
 
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 shrink-0">
-            <span>Région active :</span>
-            <span className="font-semibold text-slate-900 dark:text-slate-200">
-              {currentZoneConfig.name}
-            </span>
+          <div className="ml-auto flex items-center gap-2">
+            {offline && (
+              <span className="flex items-center gap-1.5 rounded-full bg-warm-soft px-3 py-1 text-xs font-semibold text-warm">
+                <WifiOff className="h-3.5 w-3.5" /> Hors ligne
+              </span>
+            )}
+            {installPrompt && (
+              <button
+                className="btn btn-ghost !px-3 !py-2 text-[13px]"
+                onClick={async () => {
+                  installPrompt.prompt();
+                  await installPrompt.userChoice;
+                  setInstallPrompt(null);
+                }}
+              >
+                <Download className="h-4 w-4" /> Installer
+              </button>
+            )}
+            <button onClick={toggleTheme} className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-surface text-ink-2 hover:text-ink" aria-label="Changer de thème">
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* 2. Corps principal de l'application orchestré en 4 étapes */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Notice si la connexion NOAA est occupée */}
-        {error && <ConnectivityNotice onRetry={refresh} loading={loading} />}
-
-        {/* 01 — INTRODUCTION */}
-        <IntroductionSection
-          selectedZoneName={currentZoneConfig.name}
-          onExploreDataClick={() => scrollToSection('section-04')}
-          onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
-        />
-
-        {/* 02 — CE QUE L'ON OBSERVE */}
-        <ObservationSection
-          metrics={metrics}
-          zone={currentZoneConfig}
-          dataSource={dataSource}
-          onJumpToExplorer={() => scrollToSection('section-04')}
-        />
-
-        {/* 03 — COMPRENDRE LE LIEN CLIMATIQUE */}
-        <ClimateUnderstandingSection
-          theme={theme}
-          onOpenEncyclopedia={(termId?: string) => setIsEncyclopediaOpen(true)}
-        />
-
-        {/* 04 — EXPLORER LES DONNÉES */}
-        <DataExplorerSection
-          zones={zones}
-          selectedZone={selectedZone}
-          onZoneChange={setSelectedZone}
-          timeRanges={timeRanges}
-          selectedTimeRange={selectedTimeRange}
-          onTimeRangeChange={setSelectedTimeRange}
-          onRefresh={refresh}
-          loading={loading}
-          dataSource={dataSource}
-          lastUpdated={lastUpdated}
-          data={data}
-          metrics={metrics}
-          currentZoneConfig={currentZoneConfig}
-          currentTimeConfig={currentTimeConfig}
-          isOffline={isOffline}
-          theme={theme}
-          onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
-        />
+      <main key={route.view} className="animate-rise mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        {view}
       </main>
 
-      {/* Bouton flottant retour en haut */}
-      {showScrollTop && (
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-6 right-6 z-40 p-3 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white shadow-xl hover:shadow-cyan-500/25 transition-all cursor-pointer animate-fade-in"
-          title="Remonter en haut de page"
-          aria-label="Remonter en haut de page"
-        >
-          <ArrowUp className="w-5 h-5" />
-        </button>
-      )}
-
-      {/* 3. Pied de page */}
-      <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#070b14] py-8 text-xs text-slate-500 dark:text-slate-500 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="text-center md:text-left">
-            <span className="font-semibold text-slate-800 dark:text-slate-300">Oceanor</span> · Dashboard OISST v2.1 NOAA CoastWatch & ERDDAP
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-              Surveillance des températures de surface de la mer, normales climatiques 1991–2020 et vulgarisation climatique.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
-            <button
-              onClick={() => setIsEncyclopediaOpen(true)}
-              className="text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 font-medium transition-colors cursor-pointer"
-            >
-              Encyclopédie & Glossaire
-            </button>
-            <span>·</span>
-            <button
-              onClick={() => setIsAboutOpen(true)}
-              className="hover:text-slate-800 dark:hover:text-slate-300 transition-colors cursor-pointer"
-            >
-              Documentation & Méthodologie
-            </button>
-            <span>·</span>
-            <button
-              onClick={() => setIsLegalOpen(true)}
-              className="hover:text-slate-800 dark:hover:text-slate-300 transition-colors cursor-pointer"
-            >
-              Mentions Légales & Non-Responsabilité
-            </button>
-            <span>·</span>
-            <button
-              onClick={() => setIsSystemSettingsOpen(true)}
-              className="hover:text-slate-800 dark:hover:text-slate-300 transition-colors cursor-pointer"
-            >
-              Paramètres Système
-            </button>
-            <span>·</span>
-            {/* Bouton Debug / Diagnostic demandé par l'utilisateur */}
-            <button
-              onClick={() => setIsDebugOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 font-medium transition-all cursor-pointer border border-cyan-500/30"
-              title="Afficher les logs de diagnostic (Network status, SW state, storage quota)"
-            >
-              <Bug className="w-3.5 h-3.5" />
-              <span>Debug</span>
-            </button>
-            <span>·</span>
-            <a
-              href="https://coastwatch.pfeg.noaa.gov/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-800 dark:hover:text-slate-300 transition-colors"
-            >
-              Portail NOAA ERDDAP
-            </a>
-          </div>
+      <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-xs text-ink-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
+          <span>Données : NOAA OISST v2.1 · NOAA CPC · NOAA NCEI — normale climatique 1991–2020.</span>
+          <span>Oceanor v{updater.currentVersion} · usage éducatif, sans garantie opérationnelle.</span>
         </div>
       </footer>
 
-      {/* Menu Hamburger catégorisé */}
-      <HamburgerMenu
-        isOpen={isHamburgerOpen}
-        onClose={() => setIsHamburgerOpen(false)}
-        onNavigateToSection={scrollToSection}
-        zones={zones}
-        selectedZone={selectedZone}
-        onSelectZone={setSelectedZone}
-        timeRanges={timeRanges}
-        selectedTimeRange={selectedTimeRange}
-        onSelectTimeRange={setSelectedTimeRange}
-        onOpenEncyclopedia={() => setIsEncyclopediaOpen(true)}
-        onOpenAbout={() => setIsAboutOpen(true)}
-        onOpenSystemSettings={() => setIsSystemSettingsOpen(true)}
-        onOpenLegal={() => setIsLegalOpen(true)}
-        onStartTour={() => setIsTourActive(true)}
-        onOpenInstallModal={() => setIsInstallModalOpen(true)}
-        onOpenDebug={() => setIsDebugOpen(true)}
-        onRefreshData={refresh}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        pwaPrompt={pwaPrompt}
-        appVersion={currentVersion}
-      />
+      {/* Navigation mobile */}
+      <nav className="fixed inset-x-3 bottom-3 z-40 flex justify-between rounded-2xl border border-line bg-surface/90 p-1.5 shadow-2xl backdrop-blur-xl md:hidden">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            onClick={() => navigate(v.id)}
+            className={`flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium ${route.view === v.id ? 'bg-accent-soft text-accent' : 'text-ink-3'}`}
+          >
+            {ICONS[v.id]}
+            <span className="max-w-full truncate px-0.5">{v.label}</span>
+          </button>
+        ))}
+      </nav>
 
-      {/* Modal Paramètres Système & Mises à Jour */}
-      <SystemSettingsModal
-        isOpen={isSystemSettingsOpen}
-        onClose={() => setIsSystemSettingsOpen(false)}
-        currentVersion={currentVersion}
-        releaseDate={releaseDate}
-        lastCheckDate={lastCheckDate}
-        isChecking={isCheckingUpdates}
-        updateAvailable={updateAvailable}
-        remoteInfo={remoteInfo}
-        statusMessage={updateStatusMessage}
-        autoUpdateEnabled={autoUpdateEnabled}
-        onToggleAutoUpdate={setAutoUpdateEnabled}
-        onCheckForUpdates={() => checkForUpdates(true)}
-        onForceUpdate={forceUpdate}
-        isOffline={isOffline}
-        onOpenLegal={() => setIsLegalOpen(true)}
-        onOpenInstallModal={() => setIsInstallModalOpen(true)}
-      />
-
-      {/* Modal Onboarding Mentions Légales & Clause de Non-Responsabilité */}
-      <LegalOnboardingModal
-        isOpen={isLegalOpen}
-        onAccept={handleAcceptLegal}
-        canCloseWithoutAccepting={typeof window !== 'undefined' && (() => {
-          try {
-            return localStorage.getItem('oceanor-legal-accepted') === 'true';
-          } catch (_) {
-            return false;
-          }
-        })()}
-        onClose={() => setIsLegalOpen(false)}
-      />
-
-      {/* Visite Guidée / Onboarding Contextuel pas-à-pas */}
-      <ContextualTour
-        isActive={isTourActive}
-        onClose={() => setIsTourActive(false)}
-        onOpenHamburger={() => setIsHamburgerOpen(true)}
-      />
-
-      {/* Modal d'Installation PWA tous appareils */}
-      <InstallAppModal
-        isOpen={isInstallModalOpen}
-        onClose={() => setIsInstallModalOpen(false)}
-        pwaPrompt={pwaPrompt}
-        onInstallNative={handleInstallPWA}
-      />
-
-      {/* Notification Toast de Mise à Jour Automatique */}
-      <UpdateNotificationToast
-        isOpen={updateAvailable}
-        onApply={applyUpdate}
-        onDismiss={dismissNotification}
-        remoteInfo={remoteInfo}
-      />
-
-      {/* Modal Méthodologie */}
-      <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
-
-      {/* Modal Encyclopédie & Glossaire Climatique */}
-      <ClimateEncyclopediaModal
-        isOpen={isEncyclopediaOpen}
-        onClose={() => setIsEncyclopediaOpen(false)}
-      />
-
-      {/* Modal Diagnostic & Debug */}
-      <DebugModal
-        isOpen={isDebugOpen}
-        onClose={() => setIsDebugOpen(false)}
-        appVersion={currentVersion}
-      />
+      <UpdateNotificationToast isOpen={updater.updateAvailable} remoteInfo={updater.remoteInfo} onApply={updater.applyUpdate} onDismiss={updater.dismissNotification} />
     </div>
   );
 }
