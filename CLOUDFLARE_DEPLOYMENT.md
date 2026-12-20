@@ -1,57 +1,62 @@
-# 🚀 Guide de Déploiement Cloudflare pour Oceanor
+# Déploiement Cloudflare Pages — Oceanor v3.1
 
-Ce projet est 100% prêt pour un déploiement instantané sur **Cloudflare Pages** (ou avec Cloudflare Workers).
+Projet Cloudflare Pages : **`oceanor2`** (dépôt GitHub `nouhailler/Oceanor2`).
 
----
-
-## Option 1 : Déploiement via le tableau de bord Cloudflare Pages (Recommandé)
-
-1. Connectez-vous à votre compte [Cloudflare Dashboard](https://dash.cloudflare.com/).
-2. Rendez-vous dans **Workers & Pages** > **Create application** > onglet **Pages** > **Connect to Git**.
-3. Sélectionnez votre dépôt GitHub (`Oceanor`).
-4. Définissez les paramètres de build :
-   - **Framework preset** : `Vite`
-   - **Build command** : `npm run build`
-   - **Build output directory** : `dist`
-   - **Root directory** : `/`
-5. Cliquez sur **Save and Deploy**.
-
-> ✨ **Fonctions Cloudflare Edge incluses** : Cloudflare détectera automatiquement le dossier `functions/api/` et déploiera les fonctions serverless de proxy NOAA ERDDAP sur l'ensemble de son réseau mondial, avec mise en cache edge intégrée (12 à 24h).
+L'application est un site statique (`dist/`) plus des **Pages Functions** (`functions/api/[[route]].ts`) qui servent `/api/*` en appelant le code partagé `server/oceanApi.ts`. Les fonctions interrogent en direct trois hôtes NOAA : `coastwatch.pfeg.noaa.gov` (ERDDAP, OISST v2.1), `www.cpc.ncep.noaa.gov` (indice ONI) et `www.ncei.noaa.gov` (contenu thermique).
 
 ---
 
-## Option 2 : Déploiement direct en ligne de commande via Wrangler
+## Chemin de déploiement actuel : intégration Git Cloudflare
 
-Si vous souhaitez déployer directement depuis votre terminal sans connecter Git :
+C'est le chemin qui déploie réellement aujourd'hui. Le projet `oceanor2` est relié au dépôt :
+- chaque push sur `main` publie la production ;
+- chaque pull request reçoit une URL de prévisualisation `*.oceanor2.pages.dev`, annoncée par le bot Cloudflare dans la PR.
+
+Paramètres de build :
+- **Framework preset** : `Vite`
+- **Build command** : `npm run build`
+- **Build output directory** : `dist`
+- **Root directory** : `/`
+
+Le dossier `functions/` est détecté automatiquement. L'installation suit `.npmrc` (`legacy-peer-deps=true`). Vite 8 exige Node `^20.19` ou `>=22.12` : si l'environnement de build Cloudflare utilise une version plus ancienne, définissez la variable de build `NODE_VERSION=22` dans le tableau de bord.
+
+## Workflow GitHub Actions (`.github/workflows/deploy.yml`)
+
+À chaque push sur `main` et à chaque pull request vers `main`, il exécute : `npm ci --legacy-peer-deps` → `npm run lint` → `npm test` → `npm run build` (Node 22). Ces contrôles ne déploient rien.
+
+L'étape finale « Deploy to Cloudflare Pages » (`cloudflare/wrangler-action@v3`, `pages deploy dist --project-name=oceanor2`) est **optionnelle** :
+- elle ne tourne que sur un push vers `main` **et** si le secret `CLOUDFLARE_API_TOKEN` existe (avec `CLOUDFLARE_ACCOUNT_ID`) ;
+- sinon elle est ignorée sans erreur. C'est le cas actuellement : run 50678095383 sur `main` (329f7c6), étape « skipped ».
+
+Comme l'intégration Git déploie déjà, ces secrets ne sont pas nécessaires. Les ajouter ferait déployer le même commit **deux fois**. N'ajoutez les secrets que si vous débranchez l'intégration Git au profit du workflow.
+
+## Déploiement manuel (Wrangler)
 
 ```bash
-# 1. Compiler l'application
 npm run build
-
-# 2. Déployer sur Cloudflare Pages avec Wrangler
-npx wrangler pages deploy dist --project-name oceanor
 ```
 
----
+```bash
+npx wrangler pages deploy dist --project-name oceanor2
+```
 
-## 🛠 Ce qui a été mis à jour par rapport à l'ancienne version GitHub Pages :
+## Cache et hors connexion
 
-1. **Suppression du chemin GitHub Pages (`base: '/Oceanor/'`)** :
-   - L'application est désormais servie depuis la racine `/`.
-   - Tous les actifs statiques, manifestes et le Service Worker utilisent des chemins racines absolus.
+- **Cache edge Cloudflare** (`s-maxage`) et cache mémoire de la fonction, par route :
+  - carte : 3 h ;
+  - séries régionales et point : 6 h ;
+  - ONI : 12 h ;
+  - contenu thermique : 24 h.
+- Les réponses en erreur sont envoyées avec `Cache-Control: no-store` et ne sont jamais mises en cache.
+- **Service Worker** (`public/sw.js`) : il met en cache la coquille de l'application, mais **pas** les réponses `/api`, qui passent toujours par le réseau.
+- **Hors connexion**, l'application affiche la dernière réponse **réellement reçue**, conservée dans le navigateur, avec sa date (« Copie locale du … »). Sans copie disponible, un message d'erreur s'affiche. **Aucune donnée synthétique ou simulée n'est jamais produite** : l'ancien générateur climatologique de secours a été supprimé en v3.0.
 
-2. **Résolution du bug bloquant des coordonnées ERDDAP** :
-   - Les longitudes sont désormais exprimées en degrés Est ($0^\circ$ à $360^\circ$) conformément aux spécifications du dataset NOAA OISST v2.1, éliminant les erreurs HTTP 404.
+## Vérifier un déploiement
 
-3. **Proxy Edge Cloudflare Functions (`functions/api/[[route]].ts`, logique dans `server/oceanApi.ts`)** :
-   - Plus besoin de déployer un serveur Express séparé sur Render ou Railway.
-   - Requêtes légères grâce à un échantillonnage spatial et temporel adaptatif (temps de réponse < 2s).
-   - En-têtes `Cache-Control` pour tirer parti du CDN mondial Cloudflare.
+Sur l'URL de production ou de prévisualisation :
 
-4. **Service Worker PWA unifié (`public/sw.js`)** :
-   - Scope `/` compatible tous domaines.
-   - Cache shell et cache données avec stratégie Network-First / Cache fallback.
+1. `GET /api/health` répond `success: true`.
+2. Les routes `/api/map`, `/api/data?zoneId=global&timeRange=30days`, `/api/point?lat=43.3&lon=5.3`, `/api/enso` et `/api/ohc` répondent `success: true`, avec des dates récentes.
+3. Les onglets s'affichent sans erreur et indiquent le statut « provisoire » ou « définitive » des données.
 
-5. **Mode Hors-Ligne & Fallback intégré** :
-   - Les données en cache sont immédiatement réinjectées dans l'interface en mode hors-ligne.
-   - En cas d'indisponibilité momentanée du serveur NOAA, un dataset synthétisé calibré sur la climatologie OISST v2.1 assure la continuité de service.
+Ces vérifications n'ont pas pu être faites pendant l'audit v3.1 (hôtes inaccessibles depuis l'environnement d'audit) : voir `reports/audit-v3.1/RAPPORT_FINAL.md`, section F.

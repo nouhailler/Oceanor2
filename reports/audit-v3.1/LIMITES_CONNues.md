@@ -29,4 +29,4 @@ Limites assumées et documentées à la date du gel. Aucune n'est masquée dans 
 17. Explorer : la dernière date d'une série au pas de N jours peut précéder le dernier jour publié de N−1 jours au plus.
 18. Requêtes simultanées identiques non dédupliquées côté serveur.
 19. Le parcours navigateur (`tests/e2e/smoke.cjs`) utilise une API **simulée** et n'est pas exécuté en CI.
-20. L'étape de déploiement du workflow GitHub ne s'exécute que si le secret `CLOUDFLARE_API_TOKEN` existe (non vérifiable) ; l'intégration Git Cloudflare déploie indépendamment.
+20. L'étape de déploiement du workflow GitHub (`wrangler-action`) ne s'exécute que si le secret `CLOUDFLARE_API_TOKEN` existe. Elle a été ignorée sur `main` (run 50678095383), donc le secret est absent et l'étape n'a jamais été exécutée. La production est publiée par l'intégration Git Cloudflare.
