@@ -27,7 +27,9 @@ npm ci --legacy-peer-deps (node_modules supprimé au préalable) → OK
 node tests/e2e/smoke.cjs (Chromium, API simulée) → 17 PASS / 0 FAIL
 ```
 
-Sur GitHub Actions (run 50677511013, commit 40f1c47, ubuntu, Node 22) : `# tests 51 / # pass 51 / # fail 0`, lint et build réussis.
+Sur GitHub Actions (Ubuntu, Node 22), `# tests 51 / # pass 51 / # fail 0`, avec lint et build réussis, dans deux runs :
+- run 50677511013 (PR, commit 40f1c47) ;
+- run 50678095383 (`main`, commit 329f7c6).
 
 Parcours e2e : chargement + carte · indicateurs globaux · statut provisoire · changement de région (URL) · changement de période (URL) · tendance 5 ans · mention méthode simplifiée · export CSV (261 lignes, `oceanor_mediterranean_5years.csv`) · lien partagé restaurant la vue · ENSO conditions/épisode · OHC + formule · Années · géolocalisation refusée · Ma côte · hors ligne (copie locale datée) · retour réseau (nouvelle requête, statut live) · aucune erreur console inattendue.
 

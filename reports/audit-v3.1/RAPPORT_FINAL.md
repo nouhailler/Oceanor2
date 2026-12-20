@@ -51,7 +51,9 @@ Le statut « A » repose sur l'application réelle exécutée dans Chromium, **a
 | Cloudflare Pages (intégration Git) | check « Cloudflare Pages », 40f1c47 | succès, URL de preview publiée |
 | Accès à la preview `*.oceanor2.pages.dev` | depuis l'environnement d'audit | **impossible** (proxy : connect_rejected 403) |
 | Appels NOAA réels (ERDDAP, CPC, NCEI) | depuis l'environnement d'audit | **impossible** (proxy : connect_rejected 403) |
-| Étape de déploiement `wrangler-action` | push sur main | **non exécutée** (n'a lieu qu'après fusion, si le secret existe) |
+| GitHub Actions après fusion (ajout post-audit) | **run 50678095383 (main @ 329f7c6)** | **succès** : lint, 51/51, build |
+| Étape de déploiement `wrangler-action` | même run | **ignorée** : secret `CLOUDFLARE_API_TOKEN` absent (déduit), jamais exécutée |
+| Cloudflare Pages (intégration Git), production | check « Cloudflare Pages », 329f7c6 | succès (construction et publication ; fonctionnement non observé) |
 
 ## E. Anomalies et réserves restantes
 
@@ -73,6 +75,6 @@ Aucune anomalie connue non corrigée. Restent :
 **Conditions pour passer à « VALIDÉ AVEC RÉSERVES — GEL FONCTIONNEL »**, à vérifier depuis un poste ayant accès à Internet sur la preview de la PR #2 ou après fusion :
 1. `/api/health`, `/api/map`, `/api/data?zoneId=global&timeRange=30days`, `/api/data?zoneId=mediterranean&timeRange=all`, `/api/point?lat=43.3&lon=5.3`, `/api/enso` et `/api/ohc` répondent `success: true`, avec des dates récentes et des valeurs plausibles (anomalie globale de l'ordre de quelques dixièmes de °C).
 2. Les onglets Aujourd'hui, Explorer, Années, Ma côte, El Niño et Chaleur s'affichent sans erreur et montrent le statut provisoire/définitif.
-3. Le premier run sur `main` après fusion est vert. L'étape de déploiement doit réussir, ou être ignorée si le secret `CLOUDFLARE_API_TOKEN` est absent (l'intégration Git suffit).
+3. ~~Le premier run sur `main` après fusion est vert.~~ **Rempli** : run 50678095383 vert. Le déploiement GitHub est ignoré (secret absent) et la production est publiée par l'intégration Git.
 
 Si l'un de ces points échoue, le verdict devient **NON VALIDÉ — CORRECTIONS NÉCESSAIRES** pour la partie concernée.

@@ -47,10 +47,17 @@ python yaml.safe_load(deploy.yml)                  → structure valide (7 étap
 | 50677301439 | 790ec65 | failure | 1 job créé (cause 1 levée) ; échec « Set up job » : `cloudflare/pages-action` introuvable |
 | **50677511013** | **40f1c47** | **success** | Checkout ✓ · Node 22 ✓ · `npm ci` ✓ (61 paquets) · lint ✓ · tests ✓ (`# tests 51 / # pass 51 / # fail 0`) · build ✓ · déploiement **ignoré** (événement `pull_request`, conforme) |
 
-Premier run vert de l'historique du dépôt. Avertissement restant (non bloquant) : `actions/checkout@v4` et `actions/setup-node@v4` ciblent Node 20, exécutées en Node 24 par GitHub. L'étape de déploiement par `wrangler-action` **n'a pas encore été exécutée** : elle ne tourne qu'en `push` sur `main` avec le secret présent.
+Premier run vert de l'historique du dépôt. Avertissement restant (non bloquant) : `actions/checkout@v4` et `actions/setup-node@v4` ciblent Node 20, exécutées en Node 24 par GitHub. ### Après fusion sur `main` (ajout post-audit)
+
+| Run | Commit | Résultat | Détail |
+| --- | --- | --- | --- |
+| **50678095383** | **329f7c6** (main, fusion de la PR #2) | **success** | `npm ci` ✓ · lint ✓ · tests ✓ (`# tests 51 / # pass 51 / # fail 0`) · build ✓ · déploiement **ignoré** |
+
+Sur un `push` vers `main`, l'étape de déploiement n'est ignorée que si `env.HAS_CF_TOKEN` vaut `false`. Elle a été ignorée, ce qui indique que le secret `CLOUDFLARE_API_TOKEN` **n'est pas défini** dans le dépôt. C'est une déduction : la valeur des secrets n'est pas lisible. L'étape `wrangler-action` n'a donc **jamais été exécutée**. Ce n'est pas un défaut, car la production est publiée par l'intégration Git Cloudflare : check « Cloudflare Pages » en succès sur 329f7c6.
 
 ## Déploiement Cloudflare Pages
 
 - Le projet est aussi relié à Cloudflare Pages par l'**intégration Git** : la PR #1 (commit f5a90b6) puis la PR #2 (commit 40f1c47, check « Cloudflare Pages » : success) ont reçu « Deploy successful » du bot avec une URL de prévisualisation `*.oceanor2.pages.dev`. C'est la preuve de **construction et publication** ; elle ne prouve pas que l'application déployée obtient des données NOAA.
-- L'étape `cloudflare/pages-action` du workflow ne s'exécute que si le secret `CLOUDFLARE_API_TOKEN` existe ; sa présence n'a pas pu être vérifiée (les secrets ne sont pas lisibles). Si l'intégration Git suffit, cette étape restera ignorée sans erreur.
+- L'étape `cloudflare/wrangler-action` du workflow ne s'exécute que si le secret `CLOUDFLARE_API_TOKEN` existe. D'après le run 50678095383, il est absent ; l'étape reste donc ignorée sans erreur. L'ajouter alors que l'intégration Git est active ferait déployer chaque commit deux fois (voir `CLOUDFLARE_DEPLOYMENT.md`).
+- Production : check « Cloudflare Pages » en succès sur `main` @ 329f7c6 (intégration Git).
 - **Non vérifié** : le fonctionnement de l'URL déployée (`curl` vers la preview : « connect_rejected, HTTP 403 » par le proxy de l'environnement d'audit), donc les appels réels de la fonction `/api/*` vers la NOAA.
