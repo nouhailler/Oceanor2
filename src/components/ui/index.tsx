@@ -110,12 +110,20 @@ export function ErrorState({ message, onRetry, compact = false }: { message: str
   );
 }
 
-export function SourceTag({ origin, fetchedAt, source }: { origin: 'live' | 'cache' | null; fetchedAt: string | null; source?: string }) {
+/**
+ * Statut d'une donnée affichée : origine (réseau / copie locale), date de récupération,
+ * et nature OISST (provisoire = flux quasi temps réel « NRT », définitive = flux final).
+ */
+export function SourceTag({ origin, fetchedAt, source, dataset }: { origin: 'live' | 'cache' | null; fetchedAt: string | null; source?: string; dataset?: string }) {
   if (!origin) return null;
+  const kind = dataset ? (/nrt/i.test(dataset) ? 'provisoire' : /oisst/i.test(dataset) ? 'définitive' : null) : null;
+  const when = fetchedAt ? new Date(fetchedAt).toLocaleString('fr-FR') : '';
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-ink-3" title={source}>
+    <span className="inline-flex items-center gap-1.5 text-xs text-ink-3" title={`${source ?? ''}${dataset ? ` · jeu ${dataset}` : ''} · récupéré le ${when}`}>
       {origin === 'live' ? <Radio className="h-3.5 w-3.5 text-good" /> : <Database className="h-3.5 w-3.5 text-warm" />}
-      {origin === 'live' ? 'Données NOAA' : 'Copie locale'} · {fmtRelative(fetchedAt)}
+      {origin === 'live' ? 'Données NOAA' : `Copie locale du ${when}`}
+      {origin === 'live' && ` · ${fmtRelative(fetchedAt)}`}
+      {kind && <span className={kind === 'provisoire' ? 'text-warm' : ''}> · {kind}</span>}
     </span>
   );
 }
@@ -130,19 +138,19 @@ export function SectionTitle({ eyebrow, title, children }: { eyebrow?: string; t
   );
 }
 
-export function AnomalyLegend({ min = -3, max = 3, label = 'Anomalie (°C)' }: { min?: number; max?: number; label?: string }) {
+export function AnomalyLegend({ min = -3, max = 4.5, label = 'Anomalie (°C)' }: { min?: number; max?: number; label?: string }) {
   return (
     <div className="flex items-center gap-2 text-[11px] text-ink-3">
       <span>{label}</span>
-      <span className="tnum">{min}</span>
+      <span className="tnum">≤ {min}</span>
       <span
         className="h-2 w-40 rounded-full"
         style={{
           background:
-            'linear-gradient(90deg, rgb(37,52,148), rgb(44,127,184), rgb(65,182,196), rgb(199,233,238), rgb(245,245,240), rgb(254,232,200), rgb(253,174,97), rgb(230,85,50), rgb(178,24,43))'
+            'linear-gradient(90deg, rgb(37,52,148), rgb(44,127,184), rgb(65,182,196), rgb(199,233,238), rgb(245,245,240), rgb(254,232,200), rgb(253,174,97), rgb(230,85,50), rgb(178,24,43), rgb(110,0,60))'
         }}
       />
-      <span className="tnum">+{max}</span>
+      <span className="tnum">≥ +{String(max).replace('.', ',')}</span>
     </div>
   );
 }

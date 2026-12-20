@@ -145,8 +145,14 @@ export interface WarmEpisode {
 }
 
 /**
- * Détecte les épisodes où l'anomalie reste ≥ seuil pendant au moins `minDays` jours consécutifs.
- * Inspiré de la définition des canicules marines (Hobday et al., 2016), appliquée ici à un seuil fixe.
+ * Détecte les épisodes où l'anomalie reste ≥ seuil fixe pendant au moins `minDays` jours.
+ *
+ * MÉTHODE SIMPLIFIÉE — n'est PAS la détection des canicules marines de Hobday et al. (2016) :
+ * - seuil fixe sur l'anomalie (et non 90e percentile climatologique journalier par maille) ;
+ * - appliqué à une moyenne régionale échantillonnée tous les `step` jours ;
+ * - durée = (dernier relevé − premier relevé) + pas d'échantillonnage (chaque relevé représente `step` jours) ;
+ * - un relevé manquant ou un écart > 1,5 pas interrompt l'épisode (pas de fusion des épisodes proches) ;
+ * - pas d'intensité cumulée ni de catégorie I–IV.
  */
 export function detectWarmEpisodes(data: SSTDataPoint[], threshold: number, minDays = 5): WarmEpisode[] {
   const step = medianStepDays(data);
@@ -321,7 +327,8 @@ export function computeGridStats(map: Pick<MapResponse, 'lats' | 'lons' | 'sst' 
 export function boxMeanFromGrid(
   map: Pick<MapResponse, 'lats' | 'lons' | 'sst' | 'anom'>,
   lat: [number, number],
-  lon360: [number, number]
+  lon360: [number, number],
+  exclude: { lat: [number, number]; lon: [number, number] }[] = []
 ): { anom: number | null; sst: number | null } {
   let w = 0, wa = 0, ws = 0, wss = 0;
   for (let i = 0; i < map.lats.length; i++) {
@@ -331,6 +338,7 @@ export function boxMeanFromGrid(
     for (let j = 0; j < map.lons.length; j++) {
       const lo = (map.lons[j] + 360) % 360;
       if (lo < lon360[0] || lo > lon360[1]) continue;
+      if (exclude.some((e) => la >= e.lat[0] && la <= e.lat[1] && lo >= e.lon[0] && lo <= e.lon[1])) continue;
       const k = i * map.lons.length + j;
       const a = map.anom[k], s = map.sst[k];
       if (isNum(a)) { w += cw; wa += a * cw; }
@@ -359,6 +367,28 @@ export function oniStrength(anom: number): string {
   if (a < 1.5) return 'modéré';
   if (a < 2) return 'fort';
   return 'très fort';
+}
+
+/**
+ * État ENSO courant selon les règles de la NOAA CPC :
+ * - « conditions » El Niño / La Niña dès que l'ONI dépasse ±0,5 °C ;
+ * - « épisode » seulement après 5 saisons glissantes consécutives au-delà du seuil.
+ */
+export function ensoStatus(oni: OniPoint[]) {
+  const last = oni[oni.length - 1];
+  if (!last) return null;
+  const phase = oniPhase(last.anom);
+  let run = 0;
+  if (phase !== 'neutral') for (let i = oni.length - 1; i >= 0 && oniPhase(oni[i].anom) === phase; i--) run++;
+  const name = phase === 'nino' ? 'El Niño' : phase === 'nina' ? 'La Niña' : '';
+  const established = run >= 5;
+  return {
+    phase,
+    run,
+    established,
+    label: phase === 'neutral' ? 'Neutre' : established ? `Épisode ${name}` : `Conditions ${name}`,
+    detail: phase === 'neutral' ? 'ONI entre −0,5 et +0,5 °C' : established ? `${run} saisons consécutives au-delà du seuil` : `${run}/5 saison(s) : épisode non établi`
+  };
 }
 
 export interface EnsoEpisode {

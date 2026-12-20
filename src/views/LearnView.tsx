@@ -47,7 +47,7 @@ export function LearnView({ version, onCheckUpdates, checking, statusMessage }: 
         <ul className="space-y-3 px-5 pb-6 pt-3 text-sm leading-relaxed text-ink-2 sm:px-6">
           <li><b className="text-ink">Moyennes régionales :</b> chaque relevé est la moyenne des mailles de la région, pondérée par le cosinus de la latitude (surface réelle). La maille est adaptée à la durée demandée pour garder des requêtes raisonnables.</li>
           <li><b className="text-ink">Tendances :</b> régression linéaire par moindres carrés sur l'anomalie, affichée uniquement pour des séries d'au moins 3 ans.</li>
-          <li><b className="text-ink">Épisodes de chaleur :</b> périodes où l'anomalie reste au-dessus d'un seuil choisi au moins 5 jours (ou 2 pas de temps). Définition simplifiée inspirée des canicules marines (Hobday et al., 2016).</li>
+          <li><b className="text-ink">Épisodes de chaleur :</b> périodes où l'anomalie reste au-dessus d'un seuil choisi au moins 5 jours (ou 2 pas de temps). Il s'agit d'un indicateur simplifié à seuil fixe sur la moyenne régionale ; il ne reproduit pas la méthode des canicules marines de Hobday et al. (2016), qui compare chaque maille à son 90e percentile climatologique journalier.</li>
           <li><b className="text-ink">Classement des années :</b> moyenne annuelle de l'anomalie ; l'année en cours est comparée aux autres sur la même fenêtre calendaire.</li>
           <li><b className="text-ink">ENSO :</b> indice ONI publié par la NOAA, épisodes officiels = 5 saisons glissantes consécutives au-delà de ±0,5 °C.</li>
           <li><b className="text-ink">Carte du jour :</b> grille mondiale à 2°, flux quasi temps réel lorsqu'il est disponible ; les mailles vides correspondent aux terres et à la banquise.</li>

@@ -3,7 +3,7 @@ import { ArrowUpRight, Flame, Snowflake, Thermometer, Waves, MapPin, Activity, G
 import type { MapResponse, EnsoResponse } from '../types';
 import type { ApiState } from '../hooks/useApi';
 import { useApi } from '../hooks/useApi';
-import { computeGridStats, boxMeanFromGrid, anomColor, oniPhase, oniStrength } from '../lib/analysis';
+import { computeGridStats, boxMeanFromGrid, anomColor, oniPhase, ensoStatus } from '../lib/analysis';
 import { fmt, fmtSigned, fmtPct, fmtDate, fmtCoord, daysAgo } from '../lib/format';
 import { ZONES, ZONE_ORDER } from '../services/zones';
 import { Card, CardHeader, Stat, Segmented, Skeleton, ErrorState, SourceTag, AnomalyLegend, Badge } from '../components/ui';
@@ -20,7 +20,7 @@ export const ZONE_BOXES: MapBox[] = ZONE_ORDER.filter((id) => id !== 'global').m
 export function useZoneRanking(map: MapResponse | null) {
   return useMemo(() => {
     if (!map) return [];
-    return ZONE_ORDER.map((id) => ({ id, zone: ZONES[id], ...boxMeanFromGrid(map, ZONES[id].lat, ZONES[id].lon) }))
+    return ZONE_ORDER.map((id) => ({ id, zone: ZONES[id], ...boxMeanFromGrid(map, ZONES[id].lat, ZONES[id].lon, ZONES[id].exclude) }))
       .filter((z) => z.anom !== null)
       .sort((a, b) => (b.anom as number) - (a.anom as number));
   }, [map]);
@@ -79,7 +79,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
               icon={<Activity className="h-4 w-4" />}
               hint="Moyenne pondérée par la surface"
             />
-            <Stat label="Température moyenne" value={fmt(stats.meanSst, 1)} unit="°C" icon={<Thermometer className="h-4 w-4" />} hint="Tous océans libres de glace" />
+            <Stat label="Température moyenne" value={fmt(stats.meanSst, 1)} unit="°C" icon={<Thermometer className="h-4 w-4" />} hint="Moyenne de toutes les mailles océaniques (glace de mer incluse)" />
             <Stat label="Surface plus chaude" value={fmtPct(stats.warmShare)} tone="warm" icon={<Flame className="h-4 w-4" />} hint="Part de l'océan au-dessus de la normale" />
             <Stat
               label="Anomalie ≥ +1 °C"
@@ -102,7 +102,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
           subtitle="Survolez pour lire les valeurs, cliquez sur l'océan pour analyser un point, ou sur un cadre pour explorer une région."
           right={
             <div className="flex items-center gap-3">
-              <SourceTag origin={mapState.origin} fetchedAt={mapState.fetchedAt} source={map?.source} />
+              <SourceTag origin={mapState.origin} fetchedAt={mapState.fetchedAt} source={map?.source} dataset={map?.dataset} />
               <Segmented
                 size="sm"
                 value={mode}
@@ -155,7 +155,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
       <div className="grid gap-6 lg:grid-cols-5">
         {/* RANKING */}
         <Card className="lg:col-span-3">
-          <CardHeader title="Classement des bassins" subtitle="Anomalie moyenne du jour dans chaque région suivie, calculée depuis la carte." />
+          <CardHeader title="Classement des bassins" subtitle="Anomalie moyenne du dernier jour de la carte (grille 2°, flux le plus récent). Peut différer légèrement des séries de l'onglet Explorer (flux définitif, autre date et autre maille)." />
           <div className="space-y-1 p-3 sm:p-4">
             {ranking.length
               ? ranking.map((z, i) => {
@@ -202,10 +202,10 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
                 <div className="mt-3 flex items-end justify-between gap-3">
                   <div>
                     <div className="text-2xl font-semibold tracking-tight text-ink">
-                      {{ nino: 'El Niño', nina: 'La Niña', neutral: 'Phase neutre' }[oniPhase(lastOni.anom)]}
+                      {ensoStatus(enso.data!.data)?.label}
                     </div>
                     <div className="text-sm text-ink-3">
-                      {oniPhase(lastOni.anom) !== 'neutral' ? `Intensité ${oniStrength(lastOni.anom)} · ` : ''}saison {lastOni.season} {lastOni.year}
+                      {oniPhase(lastOni.anom) !== 'neutral' ? `${ensoStatus(enso.data!.data)?.detail} · ` : ''}saison {lastOni.season} {lastOni.year}
                     </div>
                   </div>
                   <div className="tnum text-3xl font-semibold" style={{ color: lastOni.anom >= 0 ? 'var(--warm)' : 'var(--cold)' }}>

@@ -96,7 +96,7 @@ export function ExplorerView({
         {ZONE_ORDER.map((id) => {
           const a = todayAnom(id);
           return (
-            <button key={id} className="chip" data-active={id === zoneId} onClick={() => set(id, rangeId)}>
+            <button key={id} className="chip" data-active={id === zoneId} onClick={() => set(id, rangeId)} title="Valeur affichée : anomalie du jour sur la carte mondiale (flux le plus récent, grille 2°)">
               {ZONES[id].shortName}
               {a !== null && (
                 <span className="tnum text-[11px] font-semibold" style={{ color: id === zoneId ? undefined : a >= 0 ? 'var(--warm)' : 'var(--cold)' }}>
@@ -111,7 +111,7 @@ export function ExplorerView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented value={rangeId} onChange={(r) => set(zoneId, r)} options={RANGE_IDS.map((id) => ({ id, label: TIME_RANGES[id].label }))} />
         <div className="flex items-center gap-2">
-          <SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={state.data?.source} />
+          <SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={state.data?.source} dataset={state.data?.dataset} />
           <button className="btn btn-ghost !px-3 !py-2 text-[13px]" onClick={share} title="Copier le lien">
             {copied ? <Check className="h-4 w-4 text-good" /> : <Link2 className="h-4 w-4" />} Partager
           </button>
@@ -215,7 +215,7 @@ export function ExplorerView({
               <CardHeader
                 icon={<Flame className="h-4 w-4" />}
                 title="Épisodes de chaleur persistante"
-                subtitle={`Périodes où l'anomalie reste au-dessus du seuil pendant au moins ${Math.max(5, step * 2)} jours (surlignées sur le graphique).`}
+                subtitle={`Périodes où l'anomalie moyenne régionale reste ≥ seuil fixe pendant au moins ${Math.max(5, step * 2)} jours (surlignées). Indicateur simplifié : ce n'est pas la détection officielle des canicules marines (90e percentile local, Hobday et al. 2016).`}
                 right={
                   <Segmented
                     size="sm"

@@ -7,6 +7,8 @@ export interface GeographicZone {
   lat: [number, number]; // [minLat, maxLat]
   lon: [number, number]; // [minLon, maxLon] in degrees East (0 - 360)
   displayLon: string;    // Human-friendly (e.g. 170°W - 120°W)
+  /** Sous-boîtes exclues de la moyenne (même convention lon 0-360). */
+  exclude?: { lat: [number, number]; lon: [number, number] }[];
   displayLat: string;    // Human-friendly (e.g. 5°S - 5°N)
   scientificSignificance: string; // Explication scientifique approfondie
   climateImpact: string;          // Conséquences météorologiques globales
@@ -62,6 +64,7 @@ export interface PointResponse {
   requested: { lat: number; lon: number };
   cell: { lat: number; lon: number };
   dataset: string;
+  historyDataset?: string;
   source: string;
   generatedAt: string;
   recent: SSTDataPoint[];

@@ -114,7 +114,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
               label="Année la plus chaude"
               value={ranked[0]?.year ?? '—'}
               icon={<Trophy className="h-4 w-4" />}
-              hint={ranked[0] ? `Anomalie moyenne ${fmtSigned(ranked[0].meanAnom, 2)} °C` : undefined}
+              hint={ranked[0] ? `Anomalie moyenne estimée ${fmtSigned(ranked[0].meanAnom, 2)} °C (années complètes)` : undefined}
             />
             <Stat
               label={`${currentYear} à date`}
@@ -133,7 +133,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
               subtitle={`Du bleu (années anciennes) au rouge : ${currentYear} en rouge épais, ${currentYear ? currentYear - 1 : ''} en bleu vif.`}
               right={
                 <div className="flex items-center gap-3">
-                  <SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={state.data?.source} />
+                  <SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={state.data?.source} dataset={state.data?.dataset} />
                   <Segmented
                     size="sm"
                     value={metric}
@@ -169,7 +169,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
 
           <div className="grid gap-6 lg:grid-cols-5">
             <Card className="lg:col-span-3">
-              <CardHeader title="Anomalie moyenne annuelle" />
+              <CardHeader title="Anomalie moyenne annuelle" subtitle="Estimée à partir d'un relevé quotidien tous les 30 jours (≈ 12 par an) : moyenne d'échantillons, pas moyenne de tous les jours." />
               <div className="px-2 pb-4 sm:px-4">
                 <BarChart
                   bars={years.map((y) => ({

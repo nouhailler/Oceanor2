@@ -39,5 +39,14 @@ export function useApi<T>(path: string | null): ApiState<T> {
   }, [path, nonce]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
+
+  // Retour du réseau : on réinterroge la source si l'on affiche une copie locale ou une erreur.
+  const stale = state.origin === 'cache' || !!state.error;
+  useEffect(() => {
+    if (!path || !stale) return;
+    window.addEventListener('online', reload);
+    return () => window.removeEventListener('online', reload);
+  }, [path, stale, reload]);
+
   return { ...state, reload };
 }
