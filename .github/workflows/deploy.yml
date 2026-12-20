@@ -41,12 +41,13 @@ jobs:
         run: npm run build
 
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
+        # `cloudflare/pages-action` n'est plus résolvable par GitHub Actions (« Unable to resolve actions.
+        # Cannot access repositories 'cloudflare/pages-action' », run 50677301439) ; remplacé par
+        # l'action officielle `cloudflare/wrangler-action`.
         # Optionnel : le projet est aussi déployé par l'intégration Git de Cloudflare Pages.
+        uses: cloudflare/wrangler-action@v3
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.HAS_CF_TOKEN == 'true'
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: 'oceanor2'
-          directory: 'dist'
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          command: pages deploy dist --project-name=oceanor2
