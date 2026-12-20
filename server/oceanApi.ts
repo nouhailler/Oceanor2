@@ -24,7 +24,12 @@ export const OHC_URLS = {
 export interface ZoneBox {
   lat: [number, number];
   lon: [number, number]; // degrés Est 0-360
+  /** Sous-boîtes exclues de la moyenne (ex. mer Noire incluse géométriquement dans la boîte Méditerranée). */
+  exclude?: { lat: [number, number]; lon: [number, number] }[];
 }
+
+/** Mer Noire + mer de Marmara : contenues dans la boîte 30–46°N / 0–36°E mais hors Méditerranée. */
+export const BLACK_SEA_EXCLUSION = { lat: [40.25, 47] as [number, number], lon: [26.5, 42] as [number, number] };
 
 export const API_ZONES: Record<string, ZoneBox> = {
   nino34: { lat: [-5, 5], lon: [190, 240] },
@@ -32,7 +37,7 @@ export const API_ZONES: Record<string, ZoneBox> = {
   northAtlantic: { lat: [0, 60], lon: [280, 359.875] },
   tropicalPacific: { lat: [-20, 20], lon: [180, 280] },
   northPacific: { lat: [0, 60], lon: [180, 260] },
-  mediterranean: { lat: [30, 46], lon: [0.125, 36] },
+  mediterranean: { lat: [30, 46], lon: [0.125, 36], exclude: [BLACK_SEA_EXCLUSION] },
   northSea: { lat: [51, 62], lon: [0.125, 10] },
   southernOcean: { lat: [-70, -50], lon: [0.125, 359.875] }
 };
@@ -79,16 +84,21 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 
 /** Agrège une table ERDDAP (time, zlev, lat, lon, sst, anom) en moyenne journalière pondérée par cos(lat). */
-export function aggregateZoneTable(table: ErddapTable) {
+export function aggregateZoneTable(table: ErddapTable, exclude: ZoneBox['exclude'] = []) {
   const { columnNames, rows } = table;
   const ti = columnNames.indexOf('time');
   const li = columnNames.findIndex((c) => c.toLowerCase().startsWith('lat'));
   const si = columnNames.indexOf('sst');
   const ai = columnNames.indexOf('anom');
+  const oi = columnNames.findIndex((c) => c.toLowerCase().startsWith('lon'));
   if (ti < 0 || si < 0) throw new Error('Colonnes ERDDAP manquantes');
+  const excluded = (r: any[]) =>
+    exclude.length > 0 && li >= 0 && oi >= 0 &&
+    exclude.some((e) => r[li] >= e.lat[0] && r[li] <= e.lat[1] && r[oi] >= e.lon[0] && r[oi] <= e.lon[1]);
 
   const buckets = new Map<string, { s: number; sw: number; a: number; aw: number }>();
   for (const row of rows) {
+    if (excluded(row)) continue;
     const day = String(row[ti]).slice(0, 10);
     const w = li >= 0 && isNum(row[li]) ? Math.max(1e-4, Math.cos((row[li] * Math.PI) / 180)) : 1;
     let b = buckets.get(day);
@@ -197,6 +207,11 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 const memo = new Map<string, { at: number; value: unknown }>();
 
+/** Vide le cache mémoire (tests). */
+export function clearServerCache() {
+  memo.clear();
+}
+
 async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
@@ -267,7 +282,7 @@ export async function getZoneSeries(fetchFn: FetchLike, zoneId: string, rangeId:
     const sp = `[(0.0)]${box(zone.lat, zone.lon, stride)}`;
     const query = `sst${time}${sp},anom${time}${sp}`;
     const table = asTable(await getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?${query}`, 45000));
-    const data = aggregateZoneTable(table);
+    const data = aggregateZoneTable(table, zone.exclude);
     if (!data.length) throw new HttpError(502, 'Aucune donnée NOAA pour cette requête');
     return {
       success: true,
@@ -289,6 +304,9 @@ export async function getGlobalMap(fetchFn: FetchLike) {
     const sp = `[(last)][(0.0)]${box([-89.875, 89.875], [0.125, 359.875], stride)}`;
     const { table, dataset } = await erddapLatest(fetchFn, `sst${sp},anom${sp}`);
     const grid = tableToGrid(table);
+    if (!grid.lats.length || !grid.lons.length || !grid.sst.some((v) => v !== null)) {
+      throw new HttpError(502, 'Grille NOAA vide ou incomplète');
+    }
     return {
       success: true,
       dataset,
@@ -309,12 +327,10 @@ export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: n
   return cached(key, 6 * 3600_000, async () => {
     // 1. Recherche de la maille océanique la plus proche (les mailles terrestres sont nulles)
     let nearest: { lat: number; lon: number; d: number } | null = null;
-    let dataset = DATASET_FINAL;
     for (const [radius, stride] of [[0.5, 1], [2, 2]] as const) {
       const lat: [number, number] = [clampLat(latIn - radius), clampLat(latIn + radius)];
       const lon: [number, number] = [clampLon(lon360 - radius), clampLon(lon360 + radius)];
       const res = await erddapLatest(fetchFn, `sst[(last)][(0.0)]${box(lat, lon, stride)}`);
-      dataset = res.dataset;
       const { columnNames, rows } = res.table;
       const li = columnNames.findIndex((c) => c.toLowerCase().startsWith('lat'));
       const oi = columnNames.findIndex((c) => c.toLowerCase().startsWith('lon'));
@@ -331,19 +347,23 @@ export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: n
     const pt = `[(0.0)][(${nearest.lat})][(${nearest.lon})]`;
     const recentT = '[last-400:1:last]';
     const histT = '[(1982-01-01T12:00:00Z):5:last]';
-    const [recent, history] = await Promise.all([
-      getJson(fetchFn, `${ERDDAP_BASE}/${dataset}.json?sst${recentT}${pt},anom${recentT}${pt}`),
+    const [recentRes, history] = await Promise.all([
+      erddapLatest(fetchFn, `sst${recentT}${pt},anom${recentT}${pt}`),
       getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?sst${histT}${pt},anom${histT}${pt}`, 45000)
     ]);
+    const recentData = aggregateZoneTable(recentRes.table);
+    const historyData = aggregateZoneTable(asTable(history));
+    if (!recentData.length) throw new HttpError(502, 'Série récente NOAA vide pour ce point');
     return {
       success: true,
       requested: { lat: latIn, lon: lonIn > 180 ? lonIn - 360 : lonIn },
       cell: { lat: nearest.lat, lon: nearest.lon > 180 ? nearest.lon - 360 : nearest.lon },
-      dataset,
+      dataset: recentRes.dataset,
+      historyDataset: DATASET_FINAL,
       source: 'NOAA OISST v2.1 — ERDDAP CoastWatch',
       generatedAt: new Date().toISOString(),
-      recent: aggregateZoneTable(asTable(recent)),
-      history: aggregateZoneTable(asTable(history))
+      recent: recentData,
+      history: historyData
     };
   });
 }

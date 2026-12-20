@@ -1,14 +1,13 @@
 {
-  "version": "3.0.0",
-  "buildDate": "2026-12-14T10:00:00Z",
-  "releaseName": "Oceanor 3.0 — Données NOAA en direct & nouvelle interface",
+  "version": "3.1.0",
+  "buildDate": "2026-12-20T10:00:00Z",
+  "releaseName": "Oceanor 3.1 — Audit, validation scientifique et gel fonctionnel",
   "features": [
-    "Nouvelle interface : navigation par onglets, thèmes clair/sombre, mobile",
-    "Carte mondiale du jour issue de la grille NOAA OISST (fin des données simulées)",
-    "Ma côte : température de l'eau à n'importe quel point, géolocalisation, historique depuis 1982",
-    "Années : toutes les années superposées, bandes du réchauffement, classement",
-    "El Niño : indice ONI officiel du NOAA CPC et épisodes historiques",
-    "Chaleur : contenu thermique océanique NOAA NCEI en direct",
-    "Épisodes de chaleur persistante, export CSV et liens partageables"
+    "Statut provisoire / définitif des données NOAA affiché",
+    "Copie hors ligne : plus de fausse actualisation, rechargement automatique au retour du réseau",
+    "Méditerranée : mer Noire exclue de la moyenne",
+    "ENSO : distinction conditions / épisode établi (règles NOAA CPC)",
+    "Méthodes simplifiées et équivalences énergétiques explicitées",
+    "Workflow CI réparé"
   ]
 }

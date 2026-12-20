@@ -17,17 +17,21 @@
 | Onglet | Ce qu'on y trouve | Source |
 | --- | --- | --- |
 | **Aujourd'hui** | Carte mondiale du jour (anomalie ou température), anomalie globale 60°S–60°N, part de l'océan plus chaud que la normale, classement des bassins, extrêmes du jour | NOAA OISST v2.1 (ERDDAP, flux quasi temps réel) |
-| **Explorer** | 8 régions × 5 périodes (30 j → depuis 1982), température vs normale saisonnière, anomalie, tendance décennale, **détection d'épisodes de chaleur persistante**, export CSV, lien partageable | NOAA OISST v2.1 |
+| **Explorer** | 8 régions × 5 périodes (30 j → depuis 1982), température vs normale saisonnière, anomalie, tendance décennale, épisodes de chaleur persistante (**indicateur simplifié**, pas une canicule marine au sens de Hobday 2016), export CSV, lien partageable | NOAA OISST v2.1 |
 | **Années** | Toutes les années depuis 1982 superposées, **bandes du réchauffement**, top 10 des années les plus chaudes, rang de l'année en cours à date | NOAA OISST v2.1 |
 | **Ma côte** | Température de l'eau en n'importe quel point (géolocalisation, plages, clic sur la carte), normale de saison, record à cette date, même jour chaque année depuis 1982 | NOAA OISST v2.1 (maille 0,25°) |
-| **El Niño** | Indice ONI officiel, phase en cours, critère de persistance (5 saisons), épisodes historiques les plus intenses | NOAA Climate Prediction Center |
+| **El Niño** | Indice ONI officiel, état actuel (« conditions » puis « épisode » après 5 saisons consécutives, règle CPC), épisodes historiques les plus intenses | NOAA Climate Prediction Center |
 | **Chaleur** | Contenu thermique 0–700 m / 0–2000 m, rythme d'accumulation (ZJ/an, W/m², équivalent Hiroshima/s) | NOAA NCEI |
 | **Comprendre** | Méthodologie, sources, glossaire interactif | — |
 
 ### Aucune donnée simulée
 Toutes les valeurs affichées proviennent des serveurs NOAA au moment de la consultation. En cas d'indisponibilité :
-1. la dernière réponse **réelle** conservée dans le navigateur est affichée, avec la mention « Copie locale » ;
+1. la dernière réponse **réelle** conservée dans le navigateur est affichée, avec la mention « Copie locale du <date de récupération> » ;
 2. sinon, un message d'erreur explicite remplace le graphique. Aucune valeur n'est jamais inventée.
+
+Statut des données : la carte et la série récente d'un point utilisent le flux **provisoire** NOAA (`ncdcOisst21NrtAgg`, 1–2 jours de retard) avec repli sur le jeu **définitif** (`ncdcOisst21Agg`) ; les séries longues utilisent le définitif. Le statut est affiché à côté de chaque valeur.
+
+Méthodes, formules et limites : [docs/METHODOLOGIE_SCIENTIFIQUE.md](./docs/METHODOLOGIE_SCIENTIFIQUE.md). Audit v3.1 : [reports/audit-v3.1/](./reports/audit-v3.1/RAPPORT_FINAL.md).
 
 ## Architecture
 
@@ -41,7 +45,7 @@ src/
   components/                # UI (cartes, statistiques), graphiques SVG, carte mondiale canvas
   lib/analysis.ts            # Statistiques pures (tendances, épisodes, ENSO, grille…) — testées
   services/api.ts            # Client réseau + copie locale de secours
-tests/                       # node:test (analyse + parseurs/routeur serveur)
+tests/                       # node:test (analyse, serveur, audit v3.1, hors ligne) ; e2e/ = parcours navigateur, API simulée
 ```
 
 ### Routes API
@@ -58,7 +62,7 @@ La résolution spatiale des requêtes régionales est choisie automatiquement po
 ## Développement
 
 ```bash
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 ```
 
 ```bash
@@ -68,6 +72,17 @@ npm run dev      # http://localhost:3000 (API /api/* incluse)
 ```bash
 npm run lint && npm test && npm run build
 ```
+
+Parcours navigateur avec une API **simulée** (nécessite Playwright, non exécuté en CI ; voir l'en-tête du script) :
+
+```bash
+node tests/e2e/smoke.cjs
+```
+
+Node.js 22 (Vite 8 exige `^20.19 || >=22.12`). La CI GitHub Actions (`.github/workflows/deploy.yml`) exécute lint, tests et build à chaque push et pull request.
+
+## Gel fonctionnel
+Le périmètre est gelé à la v3.1.0 (7 onglets, 8 régions, 5 périodes, 3 sources NOAA). Seules les corrections d'anomalies avec test de non-régression, les mises à jour de sécurité, les adaptations à un changement de format d'une source existante et les corrections de documentation sont admises — voir [CONTEXT.md](./CONTEXT.md#6-gel-fonctionnel-v31).
 
 Le déploiement Cloudflare Pages est décrit dans [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md). Hôtes sortants utilisés : `coastwatch.pfeg.noaa.gov`, `www.cpc.ncep.noaa.gov`, `www.ncei.noaa.gov`.
 

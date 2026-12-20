@@ -7,8 +7,8 @@ export interface UpdateInfo {
   features?: string[];
 }
 
-export const APP_CURRENT_VERSION = '3.0.0';
-export const APP_RELEASE_DATE = '14 décembre 2026';
+export const APP_CURRENT_VERSION = '3.1.0';
+export const APP_RELEASE_DATE = '20 décembre 2026';
 
 const LAST_CHECK_KEY = 'oceanor-last-update-check';
 const AUTO_UPDATE_KEY = 'oceanor-auto-update-enabled';

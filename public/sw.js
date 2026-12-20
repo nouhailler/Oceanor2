@@ -3,9 +3,8 @@
  * Version 4.0 - Détection iframe & nettoyage automatique preview
  */
 
-const CACHE_VERSION = 'oceanor-v5';
+const CACHE_VERSION = 'oceanor-v6';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
-const DATA_CACHE = `${CACHE_VERSION}-data`;
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -49,31 +48,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Requêtes API ou NOAA (Network First avec fallback Cache)
-  if (url.pathname.startsWith('/api/') || url.hostname.includes('coastwatch.pfeg.noaa.gov')) {
+  // Requêtes API : réseau uniquement, jamais servies depuis le cache du Service Worker.
+  // La copie hors ligne est gérée par l'application (localStorage, src/services/api.ts), qui conserve
+  // la date réelle de récupération et affiche « Copie locale ». Servir ici une réponse en cache avec
+  // un statut 200 ferait passer des données anciennes pour fraîches (défaut corrigé en v3.1).
+  if (url.pathname.startsWith('/api/')) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(DATA_CACHE).then((cache) => {
-              cache.put(request, copy);
-            });
-          }
-          return response;
-        })
-        .catch(() => {
-          return caches.match(request).then((cached) => {
-            if (cached) return cached;
-            return new Response(JSON.stringify({
-              offline: true,
-              message: 'Mode hors-ligne actif. Données non disponibles en cache.'
-            }), {
-              status: 503,
-              headers: { 'Content-Type': 'application/json' }
-            });
-          });
-        })
+      fetch(request).catch(
+        () =>
+          new Response(JSON.stringify({ success: false, offline: true, error: 'Hors ligne' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' }
+          })
+      )
     );
     return;
   }

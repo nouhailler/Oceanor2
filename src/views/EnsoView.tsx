@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Waves, History, Gauge } from 'lucide-react';
 import type { EnsoResponse } from '../types';
 import { useApi } from '../hooks/useApi';
-import { ensoEpisodes, oniPhase, oniStrength } from '../lib/analysis';
+import { ensoEpisodes, ensoStatus, oniPhase, oniStrength } from '../lib/analysis';
 import { fmt, fmtSigned } from '../lib/format';
 import { Card, CardHeader, Stat, Segmented, Skeleton, ErrorState, SourceTag, SectionTitle, Badge } from '../components/ui';
 import { BarChart } from '../components/charts/BarChart';
@@ -30,15 +30,8 @@ export function EnsoView() {
   );
   const current = episodes.length && episodes[episodes.length - 1].ongoing ? episodes[episodes.length - 1] : null;
 
-  // Seasons in a row on same side of threshold (official criterion counter)
-  const runLength = useMemo(() => {
-    if (!last) return 0;
-    const ph = oniPhase(last.anom);
-    if (ph === 'neutral') return 0;
-    let n = 0;
-    for (let i = oni.length - 1; i >= 0 && oniPhase(oni[i].anom) === ph; i--) n++;
-    return n;
-  }, [oni, last]);
+  const status = useMemo(() => ensoStatus(oni), [oni]);
+  const runLength = status?.run ?? 0;
 
   return (
     <div className="space-y-6">
@@ -54,7 +47,7 @@ export function EnsoView() {
       ) : (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
-            <Stat label="Phase actuelle" value={PHASE_LABEL[oniPhase(last.anom)]} tone={oniPhase(last.anom) === 'nino' ? 'warm' : oniPhase(last.anom) === 'nina' ? 'cold' : 'default'} icon={<Waves className="h-4 w-4" />} hint={`Saison ${last.season} ${last.year}`} />
+            <Stat label="État actuel" value={status?.label ?? '—'} tone={oniPhase(last.anom) === 'nino' ? 'warm' : oniPhase(last.anom) === 'nina' ? 'cold' : 'default'} icon={<Waves className="h-4 w-4" />} hint={`Saison ${last.season} ${last.year} · ${status?.detail ?? ''}`} />
             <Stat label="Indice ONI" value={fmtSigned(last.anom, 1)} unit="°C" tone={last.anom >= 0 ? 'warm' : 'cold'} icon={<Gauge className="h-4 w-4" />} hint={`Intensité : ${oniStrength(last.anom)}${prev ? ` · ${fmtSigned(last.anom - prev.anom, 1)} en 3 mois` : ''}`} />
             <Stat
               label="Critère de persistance"

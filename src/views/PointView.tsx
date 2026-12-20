@@ -175,11 +175,11 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
           hint={recentM.normal !== null ? `Normale de saison : ${fmt(recentM.normal, 1)} °C` : undefined}
         />
         <Stat
-          label="Record à cette date"
+          label="Maximum à cette date"
           value={record ? fmt(record.sst, 1) : '—'}
           unit="°C"
           icon={<Trophy className="h-4 w-4" />}
-          hint={record ? `En ${record.year}${first ? ` · ${fmt(first.sst, 1)} °C en ${first.year}` : ''}` : undefined}
+          hint={record ? `En ${record.year} (±3 j, relevé tous les 5 j depuis 1982)${first ? ` · ${fmt(first.sst, 1)} °C en ${first.year}` : ''}` : undefined}
         />
         <Stat
           label="Tendance locale"
@@ -192,7 +192,7 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
       </section>
 
       <Card>
-        <CardHeader title="Les 13 derniers mois" subtitle="Température quotidienne de l'eau et normale saisonnière 1991–2020" right={<SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={d.source} />} />
+        <CardHeader title="Les 13 derniers mois" subtitle="Température quotidienne de l'eau et normale saisonnière 1991–2020" right={<SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={d.source} dataset={d.dataset} />} />
         <div className="px-2 pb-4 pt-2 sm:px-4">
           <LineChart
             height={320}

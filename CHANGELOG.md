@@ -5,6 +5,26 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [3.1.0] — 2026-12-20
+
+### Audit final, validation scientifique et gel fonctionnel
+Aucune fonctionnalité ajoutée ni supprimée. Détail et preuves : `reports/audit-v3.1/`.
+
+#### Corrigé
+- **CI** : le workflow GitHub Actions était invalide (contexte `secrets` dans un `if:` d'étape) et échouait sans exécuter aucun job ; condition déplacée dans une variable d'environnement du job ; l'action `cloudflare/pages-action`, devenue introuvable, remplacée par `cloudflare/wrangler-action@v3` ; `npm ci`, Node 22, projet Cloudflare `oceanor2`. Premier run vert du dépôt.
+- **Hors connexion** : le Service Worker servait des réponses `/api` en cache comme si elles étaient fraîches ; l'API est désormais réseau uniquement, la copie locale datée de l'application prend le relais, rechargement automatique au retour du réseau.
+- **Méditerranée** : la mer Noire était incluse dans la moyenne ; elle est exclue côté serveur et client.
+- **El Niño** : une seule saison au-delà de ±0,5 °C affichait « La Niña / El Niño » ; distinction « conditions » / « épisode » (5 saisons, règle CPC).
+- **Ma côte** : la série récente utilise le flux provisoire avec repli sur le définitif ; statut de chaque jeu renvoyé.
+- **Carte** : une grille vide renvoie une erreur explicite au lieu d'une carte vide.
+- Libellés : épisodes de chaleur présentés comme indicateur simplifié (≠ canicule marine), glace de mer incluse dans les températures moyennes, formules OHC, légende de la carte jusqu'à +4,5 °C, statut provisoire/définitif et date des copies locales.
+
+#### Ajouté (documentation et tests)
+- `docs/METHODOLOGIE_SCIENTIFIQUE.md`, rapports `reports/audit-v3.1/`.
+- Tests : pondération, exclusions, tendances, épisodes, ENSO, conversions OHC, robustesse API (repli, vide, JSON invalide, délai), mode hors ligne (51 tests) ; parcours navigateur `tests/e2e/smoke.cjs` sur API simulée.
+
+---
+
 ## [3.0.0] — 2026-12-14
 
 ### Refonte complète — données NOAA en direct & nouvelle interface

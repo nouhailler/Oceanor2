@@ -94,6 +94,8 @@ export const ZONES: Record<string, GeographicZone> = {
     description: 'Mer semi-fermée sentinelle du réchauffement climatique mondial et haut-lieu de biodiversité marine.',
     lat: [30, 46],
     lon: [0, 36], // 0° à 36°E (du bassin occidental au bassin levantin)
+    // Mer Noire et mer de Marmara exclues (incluses géométriquement dans la boîte) — identique à server/oceanApi.ts
+    exclude: [{ lat: [40.25, 47], lon: [26.5, 42] }],
     displayLat: '30°N – 46°N',
     displayLon: '0° – 36°E',
     scientificSignificance:

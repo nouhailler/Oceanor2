@@ -46,7 +46,7 @@ export const CLIMATE_TERMS: GlossaryTerm[] = [
       'Dans l\'océan, la température varie naturellement entre l\'été et l\'hiver. Pour isoler un dérèglement climatique ou une canicule marine de cette oscillation saisonnière normale, les scientifiques calculent l\'anomalie. À l\'échelle d\'une région sélectionnée, l\'application affiche la moyenne spatiale des anomalies calculées maille par maille sur la grille NOAA OISST.',
     scientificDetail: 'Formule : Anomalie_zone(t) = SST_moyenne_zone(t) - Climatologie_normale_zone(jour_de_l\'année)',
     climateImpact:
-      'Une anomalie positive persistante (> +1 °C pendant plusieurs semaines) signale une canicule marine, fatale pour les herbiers marins et les récifs coralliens.',
+      'Une anomalie positive persistante peut traduire une canicule marine, néfaste pour les herbiers et les récifs coralliens. La définition scientifique d\'une canicule marine (Hobday et al., 2016) ne repose toutefois pas sur un seuil fixe mais sur le 90e percentile climatologique local pendant au moins 5 jours.',
     historicalExample: 'La canicule marine de Méditerranée en 2022 a enregistré des anomalies locales dépassant +4 °C à +5 °C.'
   },
   {
