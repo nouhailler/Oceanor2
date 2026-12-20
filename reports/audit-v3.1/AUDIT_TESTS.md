@@ -27,6 +27,8 @@ npm ci --legacy-peer-deps (node_modules supprimé au préalable) → OK
 node tests/e2e/smoke.cjs (Chromium, API simulée) → 17 PASS / 0 FAIL
 ```
 
+Sur GitHub Actions (run 50677511013, commit 40f1c47, ubuntu, Node 22) : `# tests 51 / # pass 51 / # fail 0`, lint et build réussis.
+
 Parcours e2e : chargement + carte · indicateurs globaux · statut provisoire · changement de région (URL) · changement de période (URL) · tendance 5 ans · mention méthode simplifiée · export CSV (261 lignes, `oceanor_mediterranean_5years.csv`) · lien partagé restaurant la vue · ENSO conditions/épisode · OHC + formule · Années · géolocalisation refusée · Ma côte · hors ligne (copie locale datée) · retour réseau (nouvelle requête, statut live) · aucune erreur console inattendue.
 
 Une première exécution e2e a échoué sur 3 points dus au **script** (sélecteur de texte trop tôt ; rechargement complet hors ligne impossible en développement où le Service Worker est volontairement désactivé) ; le script a été corrigé pour simuler la coupure sans recharger l'application. Ces échecs ne provenaient pas de l'application.

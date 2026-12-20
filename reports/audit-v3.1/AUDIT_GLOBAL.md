@@ -15,7 +15,7 @@ Date : 2026-12-20 · Base auditée : `main` @ 9d6381a (v3.0.0) · Branche de cor
 
 | Domaine | Constat | Gravité |
 | --- | --- | --- |
-| CI | workflow invalide : **aucun** job exécuté depuis l'introduction de la condition sur `secrets` ; le déploiement par GitHub Actions n'a jamais fonctionné | P0 |
+| CI | workflow invalide : **aucun** job exécuté depuis l'introduction de la condition sur `secrets` ; puis action `cloudflare/pages-action` introuvable ; aucun run vert dans l'historique | P0 |
 | Hors ligne | Service Worker renvoyant des données anciennes présentées comme fraîches | P1 |
 | Science | Méditerranée incluant la mer Noire ; ENSO « phase » sans critère de persistance | P1 |
 | Données | série récente de « Ma côte » sans repli NRT → définitif | P1 |
@@ -23,7 +23,7 @@ Date : 2026-12-20 · Base auditée : `main` @ 9d6381a (v3.0.0) · Branche de cor
 | Transparence | statut provisoire/définitif peu visible ; épisodes de chaleur, moyennes annuelles et « record » formulés de façon trop affirmative | P2 |
 | Documentation | CONTEXT.md décrivant des composants v2 disparus et des limites de régions fausses ; lockfile `react-example 0.0.0` | P3 |
 
-Bilan : 16 anomalies (1 P0, 4 P1, 6 P2, 5 P3), toutes corrigées — voir ANOMALIES_CORRECTIONS.md. 26 fonctionnalités classées — voir MATRICE_FONCTIONNALITES.md.
+Bilan : 17 anomalies (2 P0, 4 P1, 6 P2, 5 P3 — la seconde P0, action Cloudflare introuvable, n'est apparue qu'après correction de la première), toutes corrigées — voir ANOMALIES_CORRECTIONS.md. 26 fonctionnalités classées — voir MATRICE_FONCTIONNALITES.md.
 
 ## Points solides constatés (non modifiés)
 

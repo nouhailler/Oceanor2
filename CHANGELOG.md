@@ -11,7 +11,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 Aucune fonctionnalité ajoutée ni supprimée. Détail et preuves : `reports/audit-v3.1/`.
 
 #### Corrigé
-- **CI** : le workflow GitHub Actions était invalide (contexte `secrets` dans un `if:` d'étape) et échouait sans exécuter aucun job ; condition déplacée dans une variable d'environnement du job, `npm ci`, Node 22, projet Cloudflare `oceanor2`.
+- **CI** : le workflow GitHub Actions était invalide (contexte `secrets` dans un `if:` d'étape) et échouait sans exécuter aucun job ; condition déplacée dans une variable d'environnement du job ; l'action `cloudflare/pages-action`, devenue introuvable, remplacée par `cloudflare/wrangler-action@v3` ; `npm ci`, Node 22, projet Cloudflare `oceanor2`. Premier run vert du dépôt.
 - **Hors connexion** : le Service Worker servait des réponses `/api` en cache comme si elles étaient fraîches ; l'API est désormais réseau uniquement, la copie locale datée de l'application prend le relais, rechargement automatique au retour du réseau.
 - **Méditerranée** : la mer Noire était incluse dans la moyenne ; elle est exclue côté serveur et client.
 - **El Niño** : une seule saison au-delà de ±0,5 °C affichait « La Niña / El Niño » ; distinction « conditions » / « épisode » (5 saisons, règle CPC).
