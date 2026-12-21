@@ -411,6 +411,26 @@ export function pointHistoryRanges(nowMs: number): string[] {
   return out;
 }
 
+/**
+ * Petite requête ERDDAP (quelques kilo-octets) : essais courts et alternés NRT / définitif.
+ * Depuis Cloudflare, une connexion vers la NOAA reste parfois bloquée sans réponse (mesuré le
+ * 2026-12-21 : échecs à 25 s + 25 s, alors que la requête répond en moins d'une seconde) ;
+ * mieux vaut l'abandonner vite et réessayer que d'attendre 25 s par jeu.
+ */
+export const QUICK_LOOKUP = { attemptMs: 8_000, attempts: [DATASET_NRT, DATASET_FINAL, DATASET_NRT, DATASET_FINAL] };
+
+async function quickErddapLookup(fetchFn: FetchLike, query: string): Promise<ErddapTable> {
+  let lastErr: unknown;
+  for (const ds of QUICK_LOOKUP.attempts) {
+    try {
+      return asTable(await getJson(fetchFn, `${ERDDAP_BASE}/${ds}.json?${query}`, QUICK_LOOKUP.attemptMs));
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
 /** Maille océanique la plus proche (les mailles terrestres sont nulles). */
 async function getPointCell(fetchFn: FetchLike, latIn: number, lon360: number) {
   return cached<{ lat: number; lon: number }>(`ptcell:${latIn.toFixed(2)}:${lon360.toFixed(2)}`, 24 * 3600_000, async () => {
@@ -418,8 +438,7 @@ async function getPointCell(fetchFn: FetchLike, latIn: number, lon360: number) {
     for (const [radius, stride] of [[0.5, 1], [2, 2]] as const) {
       const lat: [number, number] = [clampLat(latIn - radius), clampLat(latIn + radius)];
       const lon: [number, number] = [clampLon(lon360 - radius), clampLon(lon360 + radius)];
-      const res = await erddapLatest(fetchFn, `sst[(last)][(0.0)]${box(lat, lon, stride)}`);
-      const { columnNames, rows } = res.table;
+      const { columnNames, rows } = await quickErddapLookup(fetchFn, `sst[(last)][(0.0)]${box(lat, lon, stride)}`);
       const li = columnNames.findIndex((c) => c.toLowerCase().startsWith('lat'));
       const oi = columnNames.findIndex((c) => c.toLowerCase().startsWith('lon'));
       const si = columnNames.indexOf('sst');
