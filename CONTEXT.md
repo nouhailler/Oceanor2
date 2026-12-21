@@ -32,9 +32,9 @@ Longitudes en degrés Est (0–360), identiques dans `src/services/zones.ts` et 
 ## 4. Architecture
 
 - **Front** : React 19, TypeScript strict, Vite 8, Tailwind CSS v4 (jetons de thème), graphiques SVG, carte mondiale canvas, routage par hash (URL partageable).
-- **API** : `server/oceanApi.ts`, unique, servie par `functions/api/[[route]].ts` (Cloudflare Pages Functions, cache edge) et par le middleware de `vite.config.ts` (développement). Routes : `/api/data`, `/api/map`, `/api/point`, `/api/enso`, `/api/ohc`, `/api/health`.
+- **API** : `server/oceanApi.ts`, unique, servie par `functions/api/[[route]].ts` (Cloudflare Pages Functions, cache edge) et par le middleware de `vite.config.ts` (développement). Routes : `/api/data`, `/api/map`, `/api/point` (série récente) et `/api/point?part=history` (historique depuis 1982 au pas de 30 jours), `/api/enso`, `/api/ohc`, `/api/health`.
 - **Calculs** : `src/lib/analysis.ts` (fonctions pures testées).
-- **Réseau client** : `src/services/api.ts` (timeout 50 s, copie locale `localStorage` utilisée seulement en cas d'échec), `src/hooks/useApi.ts` (rechargement au retour du réseau).
+- **Réseau client** : `src/services/api.ts` (timeout 50 s, 100 s pour l'historique de Ma côte, copie locale `localStorage` utilisée seulement en cas d'échec), `src/hooks/useApi.ts` (rechargement au retour du réseau).
 - **PWA** : `public/sw.js` met en cache la coquille de l'application ; **les réponses `/api` ne sont pas mises en cache par le Service Worker** (v3.1).
 
 ## 5. ERDDAP
@@ -43,6 +43,7 @@ Longitudes en degrés Est (0–360), identiques dans `src/services/zones.ts` et 
 - Pas d'échantillonnage (*stride*) en **indices** de grille (1 = 0,25°), choisi par `chooseSpatialStride` pour borner chaque requête à 200 000 valeurs ; la résolution effective est renvoyée (`resolutionDeg`) et affichée.
 - Carte : stride 8 (2°). Jeux : `ncdcOisst21NrtAgg` (provisoire, ~1–2 j de retard) puis `ncdcOisst21Agg` (définitif, ~2 semaines) en repli pour la carte et la série récente d'un point ; séries longues sur le définitif.
 - Moyennes spatiales pondérées par cos(latitude), mailles terrestres (NaN) exclues.
+- **Ma côte** : Cloudflare Workers limite à 6 les connexions sortantes simultanées par appel. La série récente et l'historique font donc chacun 6 tranches (`MAX_PARALLEL_SOURCES`), dans deux appels séparés. Les tranches de l'historique sont alignées sur la grille de 30 jours depuis le 1982-01-01, chacune se terminant la veille du début de la suivante. La recherche de maille fait 4 essais de 8 s (NRT, définitif, NRT, définitif). Le jeu définitif a des jours manquants dans les années 1990 : 40 à 43 années sur 45 couvertes.
 
 ## 6. Gel fonctionnel (v3.1)
 
@@ -59,3 +60,27 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 - Glossaire : `src/data/climateGlossary.ts`.
 - Une région se définit **à deux endroits** (`src/services/zones.ts` et `API_ZONES` dans `server/oceanApi.ts`) ; le test `audit-v31` vérifie leur égalité.
 - Vérification : `npm run lint && npm test && npm run build` ; parcours navigateur (API simulée) : `node tests/e2e/smoke.cjs` (voir l'en-tête du script).
+
+## 8. Reste à faire
+
+État au **2026-12-21** : v3.1 clôturée **avec réserves** (`main` @ `3e1fab0`, déployé). Détail : [`reports/final-validation-v3.1/`](reports/final-validation-v3.1/), notamment `04_ANOMALIES_RESTANTES.md` et `06_MA_COTE_PROD04.md`. Les tests contre la production et la NOAA ont été arrêtés à 21:43 UTC à la demande de l'utilisateur.
+
+### Priorité 1 — Ma côte, premier chargement (PROD-04, réserve majeure)
+- **Constat** : sur les points pas encore en cache, 6 appels réussis sur 11 à 21:36 UTC, puis 0 sur 5 à 21:42 UTC. Au même moment, ERDDAP répondait en 0,4–0,7 s depuis l'environnement de test, et `/api/data` et `/api/map` répondaient en production.
+- **Échecs observés** : recherche de maille en échec après 4 × 8 s = 32 s, erreurs 503 de la NOAA, série récente au-delà de 44 s.
+- **À faire d'abord** : établir la cause avant toute correction. Hypothèse **non vérifiée** : la NOAA limiterait le débit par adresse IP de sortie de Cloudflare. Mesurer, dans les journaux Cloudflare (`wrangler pages deployment tail`), la durée et le statut de chaque requête ERDDAP d'un appel `/api/point`.
+- **Pistes à arbitrer** (chacune change la fonctionnalité ou l'architecture, donc à décider avec l'utilisateur, périmètre gelé) :
+  - moins de requêtes parallèles par appel ;
+  - mettre en cache la maille trouvée plus longtemps, ou la calculer côté client à partir de la carte ;
+  - précalculer l'historique des points les plus consultés.
+
+### Priorité 2 — Documentation
+- `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md` : l'en-tête « Version en production à la clôture » (l. 5–7) indique encore `a97b891`, alors que la note de clôture (l. 25) indique `ed47718`. Relabelliser ce bloc en « état avant PROD-04 » et ajouter `ed47718` comme version de clôture. Signalé par la revue Codex de la PR #9.
+
+### Anomalies mineures non corrigées (conformes à la conception)
+- PROD-05 : trajet Cloudflare → NOAA instable (522, délais dépassés). Externe ; non corrigeable sans ajouter un relais, ce qui est interdit.
+- PROD-06 : `/api/health` ne vérifie pas les sources NOAA.
+- PROD-07 : « à l'instant » affiché pour une réponse servie par un cache HTTP. La date de la mesure reste exacte.
+
+### Vérifications à refaire après toute correction
+`npm run lint && npm test && npm run build`, `node tests/e2e/smoke.cjs`, puis mesures **en production** sur des points non encore en cache. Un test local ne prouve pas le fonctionnement en production.
