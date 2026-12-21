@@ -5,7 +5,7 @@
  */
 import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApiRequest, clearServerCache, DATASET_NRT, DATASET_FINAL, FALLBACK_TTL_SECONDS, SOURCE_RETRY, pointHistoryRanges, POINT_HISTORY, POINT_RECENT_RANGES, MAX_PARALLEL_SOURCES } from '../server/oceanApi.ts';
+import { handleApiRequest, clearServerCache, DATASET_NRT, DATASET_FINAL, FALLBACK_TTL_SECONDS, SOURCE_RETRY, pointHistoryRanges, POINT_HISTORY, POINT_RECENT_RANGES, MAX_PARALLEL_SOURCES, QUICK_LOOKUP } from '../server/oceanApi.ts';
 import { sameDateAcrossYears } from '../src/lib/analysis.ts';
 
 const COLS = ['time', 'zlev', 'latitude', 'longitude', 'sst', 'anom'];
@@ -220,5 +220,28 @@ describe('PROD-04 : Ma côte — historique au pas de 30 jours, requêtes en tra
     const pts = ['1982-01-03', '1982-12-28', '1984-01-05', '1985-07-01'].map((date) => ({ date, timestamp: 0, sst: 15, anom: 0 }));
     const s = sameDateAcrossYears(pts, '2026-12-31', 15);
     assert.deepEqual(s.map((p) => [p.year, p.date]), [[1982, '1982-12-28'], [1983, '1984-01-05']]);
+  });
+
+  it('recherche de la maille : une connexion bloquée est abandonnée vite et retentée', async () => {
+    const saved = QUICK_LOOKUP.attemptMs;
+    QUICK_LOOKUP.attemptMs = 30;
+    try {
+      let lookups = 0;
+      const base = noaa(newLog());
+      const hangOnce = async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (decodeURIComponent(String(input)).includes('[(last)]') && ++lookups === 1) {
+          // connexion bloquée : aucune réponse jusqu'à l'abandon
+          return new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+        }
+        return base(input);
+      };
+      const t = Date.now();
+      const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25'), hangOnce);
+      assert.equal(res.status, 200);
+      assert.equal(lookups, 2);
+      assert.ok(Date.now() - t < 2000);
+    } finally {
+      QUICK_LOOKUP.attemptMs = saved;
+    }
   });
 });
