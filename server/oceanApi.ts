@@ -205,45 +205,68 @@ export function parseNceiOhc(text: string): OhcPoint[] {
 
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-const memo = new Map<string, { at: number; value: unknown }>();
+const memo = new Map<string, { at: number; value: unknown; ttl: number }>();
+
+/**
+ * Durée de conservation d'un résultat obtenu par REPLI sur le jeu définitif (carte, série récente d'un point).
+ * Un échec passager du flux NRT ne doit pas figer une carte de plusieurs semaines pendant 3 h (cache mémoire
+ * et edge) : le flux provisoire est retenté après 10 min. (Validation de production v3.1, anomalie PROD-02.)
+ */
+export const FALLBACK_TTL_SECONDS = 600;
+
+/**
+ * Nouvel essai unique quand la NOAA répond vite par une erreur passagère (502/503/504 : ERDDAP renvoie
+ * « 503 … Wait a minute, then try again »). Pas de nouvel essai après un délai dépassé ou une réponse lente,
+ * pour rester sous le délai du client (50 s). (Validation de production v3.1, anomalie PROD-01.)
+ */
+export const SOURCE_RETRY = { delayMs: 1500, maxFirstAttemptMs: 10_000 };
+const TRANSIENT_STATUS = new Set([502, 503, 504]);
 
 /** Vide le cache mémoire (tests). */
 export function clearServerCache() {
   memo.clear();
 }
 
-async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>, ttlFor?: (value: T) => number): Promise<T> {
   const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
+  if (hit && Date.now() - hit.at < hit.ttl) return hit.value as T;
   const value = await fn();
-  memo.set(key, { at: Date.now(), value });
+  memo.set(key, { at: Date.now(), value, ttl: ttlFor ? ttlFor(value) : ttlMs });
   if (memo.size > 200) memo.delete(memo.keys().next().value as string);
   return value;
 }
 
-async function getJson(fetchFn: FetchLike, url: string, timeoutMs = 25000): Promise<any> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetchFn(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status} (${new URL(url).hostname})`);
-    return await res.json();
-  } finally {
-    clearTimeout(t);
+async function fetchSource<T>(fetchFn: FetchLike, url: string, init: RequestInit, timeoutMs: number, read: (res: Response) => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    const started = Date.now();
+    try {
+      const res = await fetchFn(url, { ...init, signal: ctrl.signal });
+      if (!res.ok) {
+        if (attempt === 1 && TRANSIENT_STATUS.has(res.status) && Date.now() - started < SOURCE_RETRY.maxFirstAttemptMs) {
+          await new Promise((r) => setTimeout(r, SOURCE_RETRY.delayMs));
+          continue;
+        }
+        throw new Error(`HTTP ${res.status} (${new URL(url).hostname})`);
+      }
+      return await read(res);
+    } finally {
+      clearTimeout(t);
+    }
   }
 }
 
-async function getText(fetchFn: FetchLike, url: string, timeoutMs = 20000): Promise<string> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetchFn(url, { signal: ctrl.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status} (${new URL(url).hostname})`);
-    return await res.text();
-  } finally {
-    clearTimeout(t);
-  }
+async function getJson(fetchFn: FetchLike, url: string, timeoutMs = 25000): Promise<any> {
+  return fetchSource(fetchFn, url, { headers: { Accept: 'application/json' } }, timeoutMs, (res) => res.json());
 }
+
+async function getText(fetchFn: FetchLike, url: string, timeoutMs = 20000): Promise<string> {
+  return fetchSource(fetchFn, url, {}, timeoutMs, (res) => res.text());
+}
+
+const fallbackTtl = (value: { dataset?: string }, normalMs: number) =>
+  value.dataset === DATASET_FINAL ? FALLBACK_TTL_SECONDS * 1000 : normalMs;
 
 /** Interroge d'abord le jeu quasi temps réel, puis le jeu final en secours. */
 async function erddapLatest(fetchFn: FetchLike, query: string) {
@@ -315,7 +338,7 @@ export async function getGlobalMap(fetchFn: FetchLike) {
       generatedAt: new Date().toISOString(),
       ...grid
     };
-  });
+  }, (v) => fallbackTtl(v, 3 * 3600_000));
 }
 
 export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: number) {
@@ -365,7 +388,7 @@ export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: n
       recent: recentData,
       history: historyData
     };
-  });
+  }, (v) => fallbackTtl(v as { dataset?: string }, 6 * 3600_000));
 }
 
 export async function getOni(fetchFn: FetchLike) {
@@ -440,7 +463,9 @@ export async function handleApiRequest(request: Request, fetchFn: FetchLike = fe
       default:
         throw new HttpError(404, `Route inconnue : /api/${route}`);
     }
-    headers['Cache-Control'] = `public, max-age=${Math.min(3600, CACHE_SECONDS[route] ?? 0)}, s-maxage=${CACHE_SECONDS[route] ?? 0}`;
+    const isFallback = (route === 'map' || route === 'point') && (body as { dataset?: string }).dataset === DATASET_FINAL;
+    const sMax = isFallback ? FALLBACK_TTL_SECONDS : CACHE_SECONDS[route] ?? 0;
+    headers['Cache-Control'] = `public, max-age=${Math.min(3600, sMax)}, s-maxage=${sMax}`;
     return new Response(JSON.stringify(body), { status: 200, headers });
   } catch (err: any) {
     const status = err instanceof HttpError ? err.status : 502;
