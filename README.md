@@ -19,7 +19,7 @@
 | **Aujourd'hui** | Carte mondiale du jour (anomalie ou température), anomalie globale 60°S–60°N, part de l'océan plus chaud que la normale, classement des bassins, extrêmes du jour | NOAA OISST v2.1 (ERDDAP, flux quasi temps réel) |
 | **Explorer** | 8 régions × 5 périodes (30 j → depuis 1982), température vs normale saisonnière, anomalie, tendance décennale, épisodes de chaleur persistante (**indicateur simplifié**, pas une canicule marine au sens de Hobday 2016), export CSV, lien partageable | NOAA OISST v2.1 |
 | **Années** | Toutes les années depuis 1982 superposées, **bandes du réchauffement**, top 10 des années les plus chaudes, rang de l'année en cours à date | NOAA OISST v2.1 |
-| **Ma côte** | Température de l'eau en n'importe quel point (géolocalisation, plages, clic sur la carte), normale de saison, record à cette date, même jour chaque année depuis 1982 | NOAA OISST v2.1 (maille 0,25°) |
+| **Ma côte** | Température de l'eau en n'importe quel point (géolocalisation, plages, clic sur la carte), normale de saison, maximum à cette date, relevé le plus proche de cette date (±15 j) chaque année depuis 1982, historique au pas de 30 jours | NOAA OISST v2.1 (maille 0,25°) |
 | **El Niño** | Indice ONI officiel, état actuel (« conditions » puis « épisode » après 5 saisons consécutives, règle CPC), épisodes historiques les plus intenses | NOAA Climate Prediction Center |
 | **Chaleur** | Contenu thermique 0–700 m / 0–2000 m, rythme d'accumulation (ZJ/an, W/m², équivalent Hiroshima/s) | NOAA NCEI |
 | **Comprendre** | Méthodologie, sources, glossaire interactif | — |
@@ -53,7 +53,8 @@ tests/                       # node:test (analyse, serveur, audit v3.1, hors lig
 | --- | --- |
 | `GET /api/data?zoneId=&timeRange=` | Série régionale moyenne (pondération cos(lat)). `timeRange` : `30days`, `1year`, `5years`, `10years`, `all` |
 | `GET /api/map` | Grille mondiale du dernier jour disponible (2°), SST + anomalie |
-| `GET /api/point?lat=&lon=` | Maille océanique la plus proche : 400 derniers jours + historique depuis 1982 |
+| `GET /api/point?lat=&lon=` | Maille océanique la plus proche : 400 derniers jours (flux provisoire, repli définitif), en 6 tranches parallèles |
+| `GET /api/point?lat=&lon=&part=history` | Historique de la même maille depuis 1982, au pas de 30 jours, en 6 tranches (cache 24 h) |
 | `GET /api/enso` | Indice ONI (CPC) |
 | `GET /api/ohc` | Contenu thermique NCEI 0–700 m et 0–2000 m |
 
@@ -80,6 +81,12 @@ node tests/e2e/smoke.cjs
 ```
 
 Node.js 22 (Vite 8 exige `^20.19 || >=22.12`). La CI GitHub Actions (`.github/workflows/deploy.yml`) exécute lint, tests et build à chaque push et pull request.
+
+## État actuel (2026-12-21)
+
+v3.1 **clôturée avec réserves** : `main` est déployé sur https://oceanor2.pages.dev, CI verte. Rapports de validation en production : [reports/final-validation-v3.1/](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md).
+
+Limite connue principale : dans **Ma côte**, le premier chargement d'un point pas encore en cache échoue encore souvent en production (trajet Cloudflare → NOAA lent ou en erreur 503). Les données affichées sont toujours réelles ; en cas d'échec, un message d'erreur et un bouton « Réessayer » s'affichent. Ce qu'il reste à faire est listé dans [CONTEXT.md](./CONTEXT.md#8-reste-à-faire).
 
 ## Gel fonctionnel
 Le périmètre est gelé à la v3.1.0 (7 onglets, 8 régions, 5 périodes, 3 sources NOAA). Seules les corrections d'anomalies avec test de non-régression, les mises à jour de sécurité, les adaptations à un changement de format d'une source existante et les corrections de documentation sont admises — voir [CONTEXT.md](./CONTEXT.md#6-gel-fonctionnel-v31).

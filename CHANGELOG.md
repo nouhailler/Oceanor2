@@ -5,6 +5,19 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-21 · clôture v3.1 avec réserves
+
+#### Documentation
+- Rapports de clôture (PR #9) : `reports/final-validation-v3.1/06_MA_COTE_PROD04.md` (mesures de Ma côte en production), rapports 04 et 05 mis à jour. Statut : **CLOTURÉ AVEC RÉSERVES**.
+- `README.md` : description de Ma côte, route `/api/point?part=history`, état actuel et limite connue.
+- `CONTEXT.md` : fonctionnement de Ma côte sous la limite de 6 connexions de Cloudflare, et nouvelle section « Reste à faire ».
+
+#### Connu, non corrigé
+- Ma côte : le premier chargement d'un point pas encore en cache échoue encore souvent en production (PROD-04). La cause est à établir ; voir `CONTEXT.md` §8.
+- Rapport 05 : l'en-tête de la version en production est incohérent avec la note de clôture (`a97b891` / `ed47718`).
+
+---
+
 ## [Non versionné] — 2026-12-21 · correctifs de production
 
 PROD-01 à 03 : déployés en production (`main` @ a97b891, PR #4). Le numéro de version reste 3.1.0 : aucune fonctionnalité n'est ajoutée. Le détail et les preuves sont dans `reports/final-validation-v3.1/`.
