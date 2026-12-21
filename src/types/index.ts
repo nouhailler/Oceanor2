@@ -68,6 +68,18 @@ export interface PointResponse {
   source: string;
   generatedAt: string;
   recent: SSTDataPoint[];
+  /** Toujours vide : l'historique se demande à part (`part=history`, voir PointHistoryResponse). */
+  history: SSTDataPoint[];
+}
+
+/** `/api/point?…&part=history` : depuis 1982 au pas de 30 jours, jeu définitif. */
+export interface PointHistoryResponse {
+  success: true;
+  requested: { lat: number; lon: number };
+  cell: { lat: number; lon: number };
+  historyDataset: string;
+  source: string;
+  generatedAt: string;
   history: SSTDataPoint[];
 }
 

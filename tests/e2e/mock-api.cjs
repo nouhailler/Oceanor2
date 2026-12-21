@@ -49,7 +49,8 @@ module.exports = function route(url) {
   if (p === 'map') return map();
   if (p === 'enso') return oni();
   if (p === 'ohc') return ohc();
-  if (p === 'point') return { success: true, requested: { lat: 43.2, lon: 5.25 }, cell: { lat: 43.125, lon: 5.375 }, dataset: 'x', source: 'NOAA OISST v2.1', generatedAt: new Date().toISOString(), recent: ser(400, 1, 5, 18), history: ser(null, 5, 5, 18) };
+  if (p === 'point' && u.searchParams.get('part') === 'history') return { success: true, requested: { lat: 43.2, lon: 5.25 }, cell: { lat: 43.125, lon: 5.375 }, historyDataset: 'ncdcOisst21Agg', source: 'NOAA OISST v2.1', generatedAt: new Date().toISOString(), history: ser(null, 30, 5, 18) };
+  if (p === 'point') return { success: true, requested: { lat: 43.2, lon: 5.25 }, cell: { lat: 43.125, lon: 5.375 }, dataset: 'x', source: 'NOAA OISST v2.1', generatedAt: new Date().toISOString(), recent: ser(400, 1, 5, 18), history: [] };
   if (p === 'data') {
     const r = u.searchParams.get('timeRange');
     const cfg = { '30days': [30, 1], '1year': [365, 2], '5years': [1825, 7], '10years': [3650, 14], all: [null, 30] }[r];

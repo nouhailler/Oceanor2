@@ -10,8 +10,8 @@ export interface ApiState<T> {
   reload: () => void;
 }
 
-/** Hook générique de chargement d'une route /api/* (null = pas de requête). */
-export function useApi<T>(path: string | null): ApiState<T> {
+/** Hook générique de chargement d'une route /api/* (null = pas de requête ; délai client par défaut : 50 s). */
+export function useApi<T>(path: string | null, timeoutMs?: number): ApiState<T> {
   const [state, setState] = useState<Omit<ApiState<T>, 'reload'>>({
     data: null,
     origin: null,
@@ -29,14 +29,14 @@ export function useApi<T>(path: string | null): ApiState<T> {
       return;
     }
     setState((s) => ({ ...s, loading: true, error: null }));
-    fetchApi<T>(path)
+    fetchApi<T>(path, timeoutMs)
       .then((r) => {
         if (current.current === path) setState({ data: r.data, origin: r.origin, fetchedAt: r.fetchedAt, loading: false, error: null });
       })
       .catch((e) => {
         if (current.current === path) setState({ data: null, origin: null, fetchedAt: null, loading: false, error: e?.message || 'Erreur' });
       });
-  }, [path, nonce]);
+  }, [path, nonce, timeoutMs]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 

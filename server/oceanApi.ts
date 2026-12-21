@@ -281,9 +281,15 @@ async function erddapLatest(fetchFn: FetchLike, query: string) {
   throw lastErr;
 }
 
-/** Les 400 derniers jours d'un point, en 8 tranches quotidiennes (même série que `[last-400:1:last]`). */
-export const POINT_RECENT_RANGES = [400, 350, 300, 250, 200, 150, 100, 50].map((o) =>
-  `[last-${o}:1:${o === 50 ? 'last' : `last-${o - 49}`}]`
+/**
+ * Limite Cloudflare Workers : 6 connexions sortantes simultanées par exécution ; au-delà, les requêtes
+ * attendent leur tour alors que leur délai court déjà. Chaque appel /api/point s'y tient : 6 tranches.
+ */
+export const MAX_PARALLEL_SOURCES = 6;
+
+/** Les 400 derniers jours d'un point, en 6 tranches quotidiennes (même série que `[last-400:1:last]`). */
+export const POINT_RECENT_RANGES = [400, 333, 266, 199, 132, 65].map((o) =>
+  `[last-${o}:1:${o === 65 ? 'last' : `last-${o - 66}`}]`
 );
 /** Budget total de la série récente : premier essai sur le flux NRT, repli sur le définitif avec le temps restant. */
 export const POINT_RECENT_BUDGET = { totalMs: 44_000, nrtMs: 40_000, minFallbackMs: 5_000 };
@@ -372,7 +378,12 @@ export async function getGlobalMap(fetchFn: FetchLike) {
 
 /** Historique d'un point : pas de 30 jours depuis le 1er janvier 1982, en tranches alignées sur ce pas. */
 const DAY = 86_400_000;
-export const POINT_HISTORY = { start: '1982-01-01', stepDays: 30, chunks: 9 };
+/**
+ * `timeoutMs` : délai par tranche, plus long que les 45 s habituels. L'historique se charge en arrière-plan,
+ * la série récente étant déjà affichée, et ERDDAP peut y passer 45 s sous charge (mesuré le 2026-12-21).
+ * Cloudflare ne limite pas la durée d'attente réseau tant que le client reste connecté.
+ */
+export const POINT_HISTORY = { start: '1982-01-01', stepDays: 30, chunks: MAX_PARALLEL_SOURCES, timeoutMs: 90_000 };
 
 /**
  * Sélecteurs temporels ERDDAP des tranches de l'historique d'un point. Chaque tranche commence sur la
@@ -400,14 +411,9 @@ export function pointHistoryRanges(nowMs: number): string[] {
   return out;
 }
 
-export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: number) {
-  if (!Number.isFinite(latIn) || !Number.isFinite(lonIn) || Math.abs(latIn) > 90 || Math.abs(lonIn) > 360) {
-    throw new HttpError(400, 'Coordonnées invalides');
-  }
-  const lon360 = ((lonIn % 360) + 360) % 360;
-  const key = `pt:${latIn.toFixed(2)}:${lon360.toFixed(2)}`;
-  return cached(key, 6 * 3600_000, async () => {
-    // 1. Recherche de la maille océanique la plus proche (les mailles terrestres sont nulles)
+/** Maille océanique la plus proche (les mailles terrestres sont nulles). */
+async function getPointCell(fetchFn: FetchLike, latIn: number, lon360: number) {
+  return cached<{ lat: number; lon: number }>(`ptcell:${latIn.toFixed(2)}:${lon360.toFixed(2)}`, 24 * 3600_000, async () => {
     let nearest: { lat: number; lon: number; d: number } | null = null;
     for (const [radius, stride] of [[0.5, 1], [2, 2]] as const) {
       const lat: [number, number] = [clampLat(latIn - radius), clampLat(latIn + radius)];
@@ -425,29 +431,67 @@ export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: n
       if (nearest) break;
     }
     if (!nearest) throw new HttpError(404, 'Aucune maille océanique à proximité de ce point');
+    return { lat: nearest.lat, lon: nearest.lon };
+  });
+}
 
-    const pt = `[(0.0)][(${nearest.lat})][(${nearest.lon})]`;
-    // Série récente quotidienne en tranches : en une requête, ERDDAP met 40 à 70 s (mesuré le 2026-12-21).
-    const recentQueries = POINT_RECENT_RANGES.map((t) => `sst${t}${pt},anom${t}${pt}`);
-    // Historique depuis 1982 au pas de 30 jours, demandé en tranches parallèles : en une seule requête,
-    // ERDDAP met 80 à 100 s pour une maille (mesuré le 2026-12-21), au-delà du délai de 45 s.
-    const histChunks = pointHistoryRanges(Date.now()).map((t) =>
-      getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?sst${t}${pt},anom${t}${pt}`, 45000).then(asTable)
-    );
-    const [recentRes, ...historyTables] = await Promise.all([erddapLatestChunks(fetchFn, recentQueries), ...histChunks]);
+/**
+ * Série d'un point. Deux appels distincts, chacun dans la limite de 6 connexions de Cloudflare :
+ * - `part = 'recent'` (défaut) : 400 derniers jours quotidiens, flux NRT sinon définitif ;
+ * - `part = 'history'` : depuis 1982 au pas de 30 jours, jeu définitif.
+ * Mesures ERDDAP du 2026-12-21 : en une requête, 40 à 70 s pour les 400 jours et 80 à 100 s pour
+ * l'historique, au-delà du délai de 45 s ; en 6 tranches parallèles, 10 à 30 s chacun.
+ */
+export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: number, part: string | null = 'recent') {
+  if (!Number.isFinite(latIn) || !Number.isFinite(lonIn) || Math.abs(latIn) > 90 || Math.abs(lonIn) > 360) {
+    throw new HttpError(400, 'Coordonnées invalides');
+  }
+  const wanted = part ?? 'recent';
+  if (wanted !== 'recent' && wanted !== 'history') throw new HttpError(400, 'Paramètre part inconnu (recent ou history)');
+  const lon360 = ((lonIn % 360) + 360) % 360;
+  const requested = { lat: latIn, lon: lonIn > 180 ? lonIn - 360 : lonIn };
+  const key = `pt:${wanted}:${latIn.toFixed(2)}:${lon360.toFixed(2)}`;
+
+  if (wanted === 'history') {
+    return cached(key, 24 * 3600_000, async () => {
+      const cell = await getPointCell(fetchFn, latIn, lon360);
+      const pt = `[(0.0)][(${cell.lat})][(${cell.lon})]`;
+      const tables = await Promise.all(
+        pointHistoryRanges(Date.now()).map((t) =>
+          getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?sst${t}${pt},anom${t}${pt}`, POINT_HISTORY.timeoutMs).then(asTable)
+        )
+      );
+      const history = aggregateZoneTable(mergeTables(tables));
+      if (!history.length) throw new HttpError(502, 'Historique NOAA vide pour ce point');
+      return {
+        success: true,
+        requested,
+        cell: { lat: cell.lat, lon: cell.lon > 180 ? cell.lon - 360 : cell.lon },
+        historyDataset: DATASET_FINAL,
+        source: 'NOAA OISST v2.1 — ERDDAP CoastWatch',
+        generatedAt: new Date().toISOString(),
+        history
+      };
+    });
+  }
+
+  return cached(key, 6 * 3600_000, async () => {
+    const cell = await getPointCell(fetchFn, latIn, lon360);
+    const pt = `[(0.0)][(${cell.lat})][(${cell.lon})]`;
+    const recentRes = await erddapLatestChunks(fetchFn, POINT_RECENT_RANGES.map((t) => `sst${t}${pt},anom${t}${pt}`));
     const recentData = aggregateZoneTable(mergeTables(recentRes.tables));
-    const historyData = aggregateZoneTable(mergeTables(historyTables));
     if (!recentData.length) throw new HttpError(502, 'Série récente NOAA vide pour ce point');
     return {
       success: true,
-      requested: { lat: latIn, lon: lonIn > 180 ? lonIn - 360 : lonIn },
-      cell: { lat: nearest.lat, lon: nearest.lon > 180 ? nearest.lon - 360 : nearest.lon },
+      requested,
+      cell: { lat: cell.lat, lon: cell.lon > 180 ? cell.lon - 360 : cell.lon },
       dataset: recentRes.dataset,
       historyDataset: DATASET_FINAL,
       source: 'NOAA OISST v2.1 — ERDDAP CoastWatch',
       generatedAt: new Date().toISOString(),
       recent: recentData,
-      history: historyData
+      // L'historique se demande avec part=history ; tableau vide gardé pour les clients en cache.
+      history: [] as ReturnType<typeof aggregateZoneTable>
     };
   }, (v) => fallbackTtl(v as { dataset?: string }, 6 * 3600_000));
 }
@@ -510,7 +554,7 @@ export async function handleApiRequest(request: Request, fetchFn: FetchLike = fe
         body = await getGlobalMap(fetchFn);
         break;
       case 'point':
-        body = await getPointSeries(fetchFn, Number(q.get('lat')), Number(q.get('lon')));
+        body = await getPointSeries(fetchFn, Number(q.get('lat')), Number(q.get('lon')), q.get('part'));
         break;
       case 'enso':
         body = await getOni(fetchFn);
@@ -525,7 +569,8 @@ export async function handleApiRequest(request: Request, fetchFn: FetchLike = fe
         throw new HttpError(404, `Route inconnue : /api/${route}`);
     }
     const isFallback = (route === 'map' || route === 'point') && (body as { dataset?: string }).dataset === DATASET_FINAL;
-    const sMax = isFallback ? FALLBACK_TTL_SECONDS : CACHE_SECONDS[route] ?? 0;
+    const isPointHistory = route === 'point' && q.get('part') === 'history';
+    const sMax = isFallback ? FALLBACK_TTL_SECONDS : isPointHistory ? 86400 : CACHE_SECONDS[route] ?? 0;
     headers['Cache-Control'] = `public, max-age=${Math.min(3600, sMax)}, s-maxage=${sMax}`;
     return new Response(JSON.stringify(body), { status: 200, headers });
   } catch (err: any) {
