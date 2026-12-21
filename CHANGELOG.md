@@ -7,7 +7,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ## [Non versionné] — 2026-12-21 · correctifs de production
 
-Déployés en production (`main` @ a97b891, PR #4). Le numéro de version reste 3.1.0 : aucune fonctionnalité n'est ajoutée ni modifiée. Le détail et les preuves sont dans `reports/final-validation-v3.1/`.
+PROD-01 à 03 : déployés en production (`main` @ a97b891, PR #4). Le numéro de version reste 3.1.0 : aucune fonctionnalité n'est ajoutée. Le détail et les preuves sont dans `reports/final-validation-v3.1/`.
 
 #### Corrigé
 - **API — erreur 503 passagère de la NOAA** (PROD-01) : une réponse 502, 503 ou 504 rapide d'une source déclenche un seul nouvel essai après 1,5 s. Avant, la requête échouait immédiatement.
@@ -18,8 +18,12 @@ Déployés en production (`main` @ a97b891, PR #4). Le numéro de version reste 
 - `tests/production-v31.test.ts` (8 tests) et 2 contrôles mobiles dans `tests/e2e/smoke.cjs`.
 - Rapports de validation en production : `reports/final-validation-v3.1/`.
 
-#### Connu, non corrigé
-- **Ma côte** ne se charge pas en production : l'historique depuis 1982 dépasse le délai autorisé (PROD-04). La corriger demande une décision fonctionnelle et scientifique.
+#### Corrigé (PROD-04, décision de l'utilisateur du 2026-12-21)
+- **Ma côte** ne se chargeait pas en production : les requêtes ERDDAP dépassaient le délai de 45 s.
+  - L'historique depuis 1982 passe du pas de 5 jours au **pas de 30 jours**, demandé en 9 tranches parallèles.
+  - Les 400 derniers jours quotidiens sont demandés en 8 tranches parallèles issues du même jeu.
+  - Résultat mesuré sur la vraie NOAA : 18 à 38 s par point, contre un délai dépassé auparavant.
+- **Maximum à cette date** : la fenêtre passe de ±3 à **±15 jours** pour retrouver un relevé par année, et franchit le 1er janvier. Libellés mis à jour. La méthode est décrite dans `docs/METHODOLOGIE_SCIENTIFIQUE.md`.
 
 ---
 

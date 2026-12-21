@@ -61,8 +61,13 @@ Conséquence assumée : la carte (NRT, dernier jour) et les séries régionales 
 - **Percentile du dernier relevé** : part des relevés de la période affichée dont l'anomalie est inférieure — relatif à la période choisie, pas un record absolu.
 - **Moyenne annuelle** (onglet Années) : moyenne des relevés de l'année (≈ 12 relevés quotidiens espacés de 30 j) → **estimation** de la moyenne annuelle, avec une erreur d'échantillonnage pouvant inverser le rang d'années proches. Une année est « complète » si elle compte ≥ 90 % des relevés attendus ; seules les années complètes entrent dans le classement et la tendance.
 - **Année en cours « à date »** : rang de la moyenne du 1er janvier au dernier jour disponible, comparée à la même fenêtre des autres années.
-- **Ma côte — maximum à cette date** : maximum de la SST sur les relevés à ±3 jours de la même date calendaire, avec une série échantillonnée tous les 5 jours depuis 1982 (+ 400 derniers jours quotidiens). Ce n'est **pas** un record absolu quotidien.
-- **Ma côte — tendance locale** : régression des moyennes annuelles de SST des années complètes (une seule maille 0,25°).
+- **Ma côte — maximum à cette date** : pour chaque année, on retient le relevé le plus proche de la même date calendaire, à ±15 jours ; le maximum de ces relevés est affiché.
+  - La fenêtre franchit le 1er janvier : pour le 31 décembre 2014, un relevé du 3 janvier 2015 compte pour 2014. Seules les années couvertes par les données sont retenues.
+  - Depuis 1982, la série est échantillonnée tous les 30 jours sur le jeu définitif, et complétée par les 400 derniers jours quotidiens.
+  - Ce n'est **pas** un record absolu quotidien : un pic de quelques jours entre deux relevés n'est pas vu.
+  - *Pourquoi 30 jours (v3.1, 2026-12-21)* : au pas de 5 jours, l'historique d'une seule maille demandait plus de 180 s à ERDDAP, et Ma côte ne se chargeait jamais en production (délai de 45 s). Au pas de 30 jours, la série est demandée en 9 tranches parallèles (11 à 17 s au total, mesuré). Les 400 derniers jours quotidiens sont eux aussi demandés en 8 tranches parallèles, tous issus du même jeu (provisoire, sinon définitif en entier). En une seule requête, ils prenaient 40 à 70 s. La méthode et les valeurs restent les mêmes ; seul le découpage change.
+  - *Années 1990* : le jeu ERDDAP a des jours manquants (par exemple 163 jours seulement en 1993). Le pas porte sur les index, donc l'écart réel entre deux relevés y dépasse 30 jours. Certaines années de cette période n'ont alors aucun relevé à ±15 jours de la date et n'apparaissent pas dans « chaque année ». Mesuré pour Marseille : 40 à 43 années sur 45 selon la date ; les années manquantes sont toutes dans les années 1990.
+- **Ma côte — tendance locale** : régression des moyennes annuelles de SST des années complètes (une seule maille 0,25°). Au pas de 30 jours, une moyenne annuelle repose sur environ 12 relevés. Une année est « complète » si elle en a au moins 90 % (au moins 11), ce qui écarte les années à jours manquants des années 1990.
 
 ---
 
