@@ -72,6 +72,23 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
   const after = await p.textContent('body');
   ok('Retour réseau : nouvelle requête et données live', apiCalls > before && !after.includes('Copie locale du'), `${apiCalls - before} requête(s)`);
 
+  // Non-régression PROD-03 (validation de production v3.1) : sur mobile, un graphique dans une grille sans
+  // colonne explicite élargissait la page à 834 px (Années, Ma côte) et la faisait dézoomer.
+  {
+    const { devices } = require('playwright');
+    const mctx = await b.newContext({ ...devices['iPhone 13'] });
+    const mp = await mctx.newPage();
+    await mp.route('**/api/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }));
+    for (const [hash, label] of [['#/climat', 'Années'], ['#/cote?lat=43.2&lon=5.25', 'Ma côte']]) {
+      await mp.goto('http://localhost:3000/' + hash);
+      await mp.waitForSelector('main svg', { timeout: 15000 }).catch(() => {});
+      await mp.waitForTimeout(1500);
+      const w = await mp.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth }));
+      ok(`Mobile ${label} : largeur de page = écran (390 px)`, w.iw === 390 && w.sw <= 391, `${w.iw}/${w.sw} px`);
+    }
+    await mctx.close();
+  }
+
   const unexpected = errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|net::/.test(e));
   ok('Aucune erreur console inattendue', unexpected.length === 0, unexpected.slice(0, 3).join(' | '));
   console.log(results.join('\n'));

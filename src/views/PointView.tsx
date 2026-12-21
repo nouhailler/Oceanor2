@@ -208,7 +208,7 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={`Le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}, chaque année`} subtitle="Température de l'eau à la même date depuis 1982" />
           <div className="px-2 pb-4 sm:px-4">
