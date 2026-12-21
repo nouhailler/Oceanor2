@@ -5,11 +5,16 @@ Limites assumées et documentées à la date du gel. Aucune n'est masquée dans 
 ## Non vérifié dans cet audit
 
 1. **Appels réels aux sources NOAA** (ERDDAP, CPC, NCEI) : hôtes refusés par le proxy de l'environnement d'audit. Le format des réponses est supposé d'après la documentation des services ; aucune réponse réelle n'a été lue pendant l'audit.
+   *Mise à jour 2026-12-21 : levée. Les trois sources ont été interrogées réellement, depuis la production et en direct, avec des recoupements exacts (ONI, OHC, Niño 3.4). Voir `reports/final-validation-v3.1/02_VALIDATION_API_PRODUCTION.md`.*
 2. **Format des fichiers NCEI OHC** (présence du fichier annuel 0–2000 m, ordre des colonnes) : non confirmé.
+   *Mise à jour 2026-12-21 : levée. `h22-w0-700m.dat` (71 années) et `h22-w0-2000m.dat` (21 années, 2005–2025) ont été lus. Les colonnes YEAR WO WOse NH NHse SH SHse sont conformes au parseur.*
 3. **Déploiement Cloudflare** (preview et production) : URL `*.pages.dev` inaccessible depuis l'environnement d'audit.
+   *Mise à jour 2026-12-21 : production testée (API et interface). Les previews restent non testées.*
 4. **Fonction Cloudflare** : non exécutée (pas de `wrangler`) ; durée CPU du parsing des grandes réponses ERDDAP non mesurée.
 5. **Service Worker et mise à jour PWA** en production : non testés (désactivés en développement).
+   *Mise à jour 2026-12-21 : Service Worker actif en production, comportement hors ligne vérifié. La mise à jour PWA n'est pas testée.*
 6. **Usage mobile tactile** : non testé automatiquement en v3.1.
+   *Mise à jour 2026-12-21 : testé en production par émulation iPhone 13 (Playwright). Le débordement à 834 px a été corrigé (PROD-03). Aucun appareil physique n'a été testé.*
 
 ## Scientifiques
 

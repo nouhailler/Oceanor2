@@ -5,6 +5,24 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-21 · correctifs de production
+
+Déployés en production (`main` @ a97b891, PR #4). Le numéro de version reste 3.1.0 : aucune fonctionnalité n'est ajoutée ni modifiée. Le détail et les preuves sont dans `reports/final-validation-v3.1/`.
+
+#### Corrigé
+- **API — erreur 503 passagère de la NOAA** (PROD-01) : une réponse 502, 503 ou 504 rapide d'une source déclenche un seul nouvel essai après 1,5 s. Avant, la requête échouait immédiatement.
+- **API — carte figée sur le jeu définitif** (PROD-02) : une carte ou un point servi en repli sur le jeu définitif n'est plus mis en cache que 10 min (contre 3 à 6 h auparavant). La carte provisoire la plus récente reprend ainsi la main dès que la NOAA répond.
+- **Mobile — Années et Ma côte** (PROD-03) : la page n'est plus élargie à 834 px sur un écran de 390 px, et la barre de navigation reste cliquable.
+
+#### Ajouté (tests et documentation)
+- `tests/production-v31.test.ts` (8 tests) et 2 contrôles mobiles dans `tests/e2e/smoke.cjs`.
+- Rapports de validation en production : `reports/final-validation-v3.1/`.
+
+#### Connu, non corrigé
+- **Ma côte** ne se charge pas en production : l'historique depuis 1982 dépasse le délai autorisé (PROD-04). La corriger demande une décision fonctionnelle et scientifique.
+
+---
+
 ## [3.1.0] — 2026-12-20
 
 ### Audit final, validation scientifique et gel fonctionnel

@@ -78,3 +78,25 @@ Aucune anomalie connue non corrigée. Restent :
 3. ~~Le premier run sur `main` après fusion est vert.~~ **Rempli** : run 50678095383 vert. Le déploiement GitHub est ignoré (secret absent) et la production est publiée par l'intégration Git.
 
 Si l'un de ces points échoue, le verdict devient **NON VALIDÉ — CORRECTIONS NÉCESSAIRES** pour la partie concernée.
+
+---
+
+## G. Suite : validation en production (2026-12-21)
+
+Les conditions 1 et 2 ci-dessus ont été vérifiées sur https://oceanor2.pages.dev. Le détail est dans `reports/final-validation-v3.1/`.
+
+**Condition 1 : partiellement remplie.**
+- Remplie pour `/api/health`, `/api/map` (carte NRT), `/api/data`, `/api/enso` et `/api/ohc`. Pour ENSO, OHC et Niño 3.4, les valeurs ont été recoupées exactement avec les fichiers NOAA.
+- **Non remplie** pour `/api/point?lat=43.3&lon=5.3` : 502, délai dépassé, dû à l'historique ERDDAP trop lent (PROD-04).
+- `/api/data?zoneId=mediterranean&timeRange=all` réussit, mais les séries « depuis 1982 » échouent souvent (522, délais dépassés) sur le trajet Cloudflare → NOAA (PROD-05).
+
+**Condition 2 : remplie, sauf pour Ma côte.** L'onglet affiche honnêtement « Données indisponibles », sans valeur de substitution.
+
+Trois anomalies de production ont été corrigées dans la PR #4 :
+- PROD-01 : un nouvel essai sur 503 passager ;
+- PROD-02 : cache de 600 s après un repli sur le jeu définitif ;
+- PROD-03 : débordement mobile à 834 px.
+
+Conformément à la règle ci-dessus, la partie « Ma côte » est **NON VALIDÉE — CORRECTIONS NÉCESSAIRES**.
+
+**Statut de clôture : NON CLOTURÉ.** Voir `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md`.
