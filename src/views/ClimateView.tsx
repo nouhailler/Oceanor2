@@ -167,7 +167,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
             </div>
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader title="Anomalie moyenne annuelle" subtitle="Estimée à partir d'un relevé quotidien tous les 30 jours (≈ 12 par an) : moyenne d'échantillons, pas moyenne de tous les jours." />
               <div className="px-2 pb-4 sm:px-4">
