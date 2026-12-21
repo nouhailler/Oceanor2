@@ -250,16 +250,30 @@ export function seriesByYear(data: SSTDataPoint[]): Map<number, { doy: number; s
 /**
  * Pour chaque année, valeur la plus proche du même jour calendaire que `ref` (± tolérance).
  * Permet la comparaison « même date, années différentes » sans biais saisonnier.
+ * L'écart est mesuré en vraies dates : la fenêtre franchit le 1er janvier (pour le 31 décembre 2014,
+ * un relevé du 3 janvier 2015 compte pour 2014). Un 29 février de référence devient le 28 février
+ * les années non bissextiles.
  */
 export function sameDateAcrossYears(data: SSTDataPoint[], refDate: string, toleranceDays = 4) {
-  const targetDoy = dayOfYear(refDate);
+  const month = Number(refDate.slice(5, 7)) - 1;
+  const day = Number(refDate.slice(8, 10));
+  const target = (y: number) => {
+    const t = Date.UTC(y, month, day, 12);
+    return new Date(t).getUTCMonth() === month ? t : Date.UTC(y, month + 1, 0, 12);
+  };
   const best = new Map<number, { p: SSTDataPoint; d: number }>();
+  const years = data.map((p) => Number(p.date.slice(0, 4)));
+  const [firstYear, lastYear] = [Math.min(...years), Math.max(...years)];
   for (const p of data) {
-    const y = Number(p.date.slice(0, 4));
-    const d = Math.abs(dayOfYear(p.date) - targetDoy);
-    if (d > toleranceDays) continue;
-    const b = best.get(y);
-    if (!b || d < b.d) best.set(y, { p, d });
+    const t = Date.parse(`${p.date.slice(0, 10)}T12:00:00Z`);
+    const py = Number(p.date.slice(0, 4));
+    for (const y of [py - 1, py, py + 1]) {
+      if (y < firstYear || y > lastYear) continue; // pas d'année hors de la période couverte
+      const d = Math.round(Math.abs(t - target(y)) / DAY_MS);
+      if (d > toleranceDays) continue;
+      const b = best.get(y);
+      if (!b || d < b.d) best.set(y, { p, d });
+    }
   }
   return [...best.entries()].sort((a, b) => a[0] - b[0]).map(([year, { p }]) => ({ year, ...p }));
 }

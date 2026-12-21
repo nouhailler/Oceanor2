@@ -281,6 +281,35 @@ async function erddapLatest(fetchFn: FetchLike, query: string) {
   throw lastErr;
 }
 
+/** Les 400 derniers jours d'un point, en 8 tranches quotidiennes (même série que `[last-400:1:last]`). */
+export const POINT_RECENT_RANGES = [400, 350, 300, 250, 200, 150, 100, 50].map((o) =>
+  `[last-${o}:1:${o === 50 ? 'last' : `last-${o - 49}`}]`
+);
+/** Budget total de la série récente : premier essai sur le flux NRT, repli sur le définitif avec le temps restant. */
+export const POINT_RECENT_BUDGET = { totalMs: 44_000, nrtMs: 40_000, minFallbackMs: 5_000 };
+
+/**
+ * Variante de `erddapLatest` pour une requête découpée en tranches : toutes les tranches viennent du
+ * MÊME jeu (NRT, sinon définitif en entier), jamais d'un mélange des deux.
+ */
+async function erddapLatestChunks(fetchFn: FetchLike, queries: string[]) {
+  const started = Date.now();
+  const run = (ds: string, timeoutMs: number) =>
+    Promise.all(queries.map((q) => getJson(fetchFn, `${ERDDAP_BASE}/${ds}.json?${q}`, timeoutMs).then(asTable)));
+  try {
+    return { tables: await run(DATASET_NRT, POINT_RECENT_BUDGET.nrtMs), dataset: DATASET_NRT };
+  } catch (e) {
+    const left = POINT_RECENT_BUDGET.totalMs - (Date.now() - started);
+    if (left < POINT_RECENT_BUDGET.minFallbackMs) throw e;
+    return { tables: await run(DATASET_FINAL, left), dataset: DATASET_FINAL };
+  }
+}
+
+const mergeTables = (tables: ErddapTable[]): ErddapTable => ({
+  columnNames: tables[0].columnNames,
+  rows: tables.flatMap((t) => t.rows)
+} as ErddapTable);
+
 const clampLat = (v: number) => Math.min(89.875, Math.max(-89.875, v));
 const clampLon = (v: number) => Math.min(359.875, Math.max(0.125, v));
 const box = (lat: [number, number], lon: [number, number], stride: number) =>
@@ -341,6 +370,36 @@ export async function getGlobalMap(fetchFn: FetchLike) {
   }, (v) => fallbackTtl(v, 3 * 3600_000));
 }
 
+/** Historique d'un point : pas de 30 jours depuis le 1er janvier 1982, en tranches alignées sur ce pas. */
+const DAY = 86_400_000;
+export const POINT_HISTORY = { start: '1982-01-01', stepDays: 30, chunks: 9 };
+
+/**
+ * Sélecteurs temporels ERDDAP des tranches de l'historique d'un point. Chaque tranche commence sur la
+ * grille de 30 jours issue du 1982-01-01 et s'arrête la veille de la suivante ; la dernière va jusqu'à `last`.
+ * Le pas ERDDAP compte des index, pas des jours : là où le jeu a des jours manquants (années 1990),
+ * l'écart réel entre deux relevés dépasse 30 jours. Chaque tranche se recale sur la grille de dates.
+ */
+export function pointHistoryRanges(nowMs: number): string[] {
+  const { start, stepDays, chunks } = POINT_HISTORY;
+  const t0 = Date.parse(`${start}T12:00:00Z`);
+  const totalSteps = Math.floor((nowMs - t0) / (stepDays * DAY)) + 1;
+  const perChunk = Math.ceil(totalSteps / chunks);
+  const iso = (k: number) => new Date(t0 + k * stepDays * DAY).toISOString().replace('.000Z', 'Z');
+  const isoDayBefore = (k: number) => new Date(t0 + k * stepDays * DAY - DAY).toISOString().replace('.000Z', 'Z');
+  const out: string[] = [];
+  for (let c = 0; c < chunks; c++) {
+    const first = c * perChunk;
+    if (first >= totalSteps) break;
+    const next = first + perChunk;
+    // Fin = veille du début de la tranche suivante : si des jours manquent, le pas par index fait
+    // dériver les dates, et une fin calée sur la grille laisserait un trou entre deux tranches.
+    const end = c === chunks - 1 || next >= totalSteps ? 'last' : `(${isoDayBefore(next)})`;
+    out.push(`[(${iso(first)}):${stepDays}:${end}]`);
+  }
+  return out;
+}
+
 export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: number) {
   if (!Number.isFinite(latIn) || !Number.isFinite(lonIn) || Math.abs(latIn) > 90 || Math.abs(lonIn) > 360) {
     throw new HttpError(400, 'Coordonnées invalides');
@@ -368,14 +427,16 @@ export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: n
     if (!nearest) throw new HttpError(404, 'Aucune maille océanique à proximité de ce point');
 
     const pt = `[(0.0)][(${nearest.lat})][(${nearest.lon})]`;
-    const recentT = '[last-400:1:last]';
-    const histT = '[(1982-01-01T12:00:00Z):5:last]';
-    const [recentRes, history] = await Promise.all([
-      erddapLatest(fetchFn, `sst${recentT}${pt},anom${recentT}${pt}`),
-      getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?sst${histT}${pt},anom${histT}${pt}`, 45000)
-    ]);
-    const recentData = aggregateZoneTable(recentRes.table);
-    const historyData = aggregateZoneTable(asTable(history));
+    // Série récente quotidienne en tranches : en une requête, ERDDAP met 40 à 70 s (mesuré le 2026-12-21).
+    const recentQueries = POINT_RECENT_RANGES.map((t) => `sst${t}${pt},anom${t}${pt}`);
+    // Historique depuis 1982 au pas de 30 jours, demandé en tranches parallèles : en une seule requête,
+    // ERDDAP met 80 à 100 s pour une maille (mesuré le 2026-12-21), au-delà du délai de 45 s.
+    const histChunks = pointHistoryRanges(Date.now()).map((t) =>
+      getJson(fetchFn, `${ERDDAP_BASE}/${DATASET_FINAL}.json?sst${t}${pt},anom${t}${pt}`, 45000).then(asTable)
+    );
+    const [recentRes, ...historyTables] = await Promise.all([erddapLatestChunks(fetchFn, recentQueries), ...histChunks]);
+    const recentData = aggregateZoneTable(mergeTables(recentRes.tables));
+    const historyData = aggregateZoneTable(mergeTables(historyTables));
     if (!recentData.length) throw new HttpError(502, 'Série récente NOAA vide pour ce point');
     return {
       success: true,
