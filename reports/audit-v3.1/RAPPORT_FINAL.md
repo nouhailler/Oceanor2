@@ -99,4 +99,8 @@ Trois anomalies de production ont été corrigées dans la PR #4 :
 
 Conformément à la règle ci-dessus, la partie « Ma côte » est **NON VALIDÉE — CORRECTIONS NÉCESSAIRES**.
 
-**Statut de clôture : NON CLOTURÉ.** Voir `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md`.
+**Statut de clôture : CLOTURÉ AVEC RÉSERVES** (d'abord NON CLOTURÉ, puis mis à jour le soir du 2026-12-21).
+
+Ma côte a été corrigée sur décision de l'utilisateur : historique au pas de 30 jours, requêtes découpées (PR #6, #7, #8). Elle affiche des données réelles, mais **son premier chargement échoue encore souvent** à cause du trajet Cloudflare → NOAA.
+
+Voir `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md` et `06_MA_COTE_PROD04.md`.

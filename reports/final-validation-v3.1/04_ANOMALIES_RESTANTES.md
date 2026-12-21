@@ -16,7 +16,7 @@ Les anomalies dont la correction modifierait une méthode scientifique ou une fo
 | PROD-01 | majeure | API, erreurs 503 passagères de la NOAA | **corrigée**, vérifiée par des tests unitaires ; effet en production non isolable |
 | PROD-02 | majeure | API `/api/map`, repli figé 3 h | **corrigée**, vérifiée en production |
 | PROD-03 | majeure (mobile) | interface, débordement à 834 px | **corrigée**, vérifiée en production (mobile simulé) |
-| PROD-04 | **bloquante** pour « Ma côte » | API `/api/point`, historique trop lent | **non corrigée** : réserve distinte (changement fonctionnel et scientifique) |
+| PROD-04 | **majeure** (était bloquante) | API `/api/point`, historique trop lent | **corrigée partiellement** sur décision de l'utilisateur (PR #6, #7, #8) : données réelles affichées, mais premier chargement souvent en échec ; voir `06_MA_COTE_PROD04.md` |
 | PROD-05 | majeure | trajet Cloudflare → NOAA ERDDAP (522, délais dépassés) | **externe**, non corrigeable dans le code |
 | PROD-06 | mineure | `/api/health` sans état des sources | **non corrigée** (conforme à la conception) |
 | PROD-07 | mineure | étiquette « à l'instant » | **non corrigée** (contrat client/API) |
@@ -73,6 +73,8 @@ Les anomalies dont la correction modifierait une méthode scientifique ou une fo
 - **Production.** UI-3 : 390 px sur les 7 vues (mobile simulé), Années chargée avec ses données.
 
 ## PROD-04 — « Ma côte » ne se charge pas en production (RÉSERVE DISTINCTE, NON CORRIGÉE)
+
+> **Mise à jour (2026-12-21, soir).** Sur décision de l'utilisateur, l'historique est passé au pas de 30 jours et les requêtes ont été découpées (PR #6, #7, #8). Ma côte affiche désormais des données réelles en production. Mais le premier chargement d'un point non encore en cache échoue encore souvent : 6 réussites sur 11 appels à 21:36 UTC, et 0 sur 5 à la relance de 21:42. Statut : **corrigée partiellement**. Détails et mesures : `06_MA_COTE_PROD04.md`. Le texte ci-dessous décrit la situation **avant** ces corrections.
 
 - **Constat.** `/api/point` renvoie **502 « Délai dépassé en interrogeant la NOAA »** au bout de 45 à 50 s pour les 4 points océaniques testés (Marseille, Brest, Pacifique équatorial, Sydney), avant comme après correctif. L'interface affiche « Données indisponibles » et précise qu'aucune valeur de substitution n'est montrée.
 - **Origine** (mesures directes sur ERDDAP depuis l'environnement de test) :
