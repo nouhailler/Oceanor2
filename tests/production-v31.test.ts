@@ -5,7 +5,7 @@
  */
 import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApiRequest, clearServerCache, DATASET_NRT, DATASET_FINAL, FALLBACK_TTL_SECONDS, SOURCE_RETRY, pointHistoryRanges, POINT_HISTORY, POINT_RECENT_RANGES } from '../server/oceanApi.ts';
+import { handleApiRequest, clearServerCache, DATASET_NRT, DATASET_FINAL, FALLBACK_TTL_SECONDS, SOURCE_RETRY, pointHistoryRanges, POINT_HISTORY, POINT_RECENT_RANGES, MAX_PARALLEL_SOURCES } from '../server/oceanApi.ts';
 import { sameDateAcrossYears } from '../src/lib/analysis.ts';
 
 const COLS = ['time', 'zlev', 'latitude', 'longitude', 'sst', 'anom'];
@@ -101,12 +101,12 @@ describe('PROD-02 : une carte obtenue par repli ne doit pas être figée 3 h', (
   });
 });
 
-describe('PROD-04 : Ma côte — historique au pas de 30 jours, en tranches parallèles', () => {
+describe('PROD-04 : Ma côte — historique au pas de 30 jours, requêtes en tranches', () => {
   const DAY = 86_400_000;
   const NOW = Date.parse('2026-12-21T15:00:00Z');
   const parse = (r: string) => r.match(/^\[\((.+?)\):(\d+):(?:\((.+?)\)|last)\]$/)!;
 
-  it('tranches : début 1982-01-01, pas de 30 j, chacune jusqu’à la veille de la suivante, la dernière jusqu’à « last »', () => {
+  it('tranches d’historique : début 1982-01-01, pas de 30 j, chacune jusqu’à la veille de la suivante, la dernière jusqu’à « last »', () => {
     const ranges = pointHistoryRanges(NOW);
     assert.equal(ranges.length, POINT_HISTORY.chunks);
     assert.equal(parse(ranges[0])[1], '1982-01-01T12:00:00Z');
@@ -123,63 +123,85 @@ describe('PROD-04 : Ma côte — historique au pas de 30 jours, en tranches para
     }
   });
 
-  // NOAA simulée : maille la plus proche, 400 derniers jours, et une ligne par tranche d'historique
-  const noaa = (calls: string[], failChunk = -1, failNrtRecent = false) => async (input: RequestInfo | URL) => {
-    const url = decodeURIComponent(String(input));
-    calls.push(url);
-    if (url.includes('[(last)]')) return json({ table: { columnNames: COLS, rows: [['2026-12-19T12:00:00Z', 0, 43.125, 5.375, 15.2, 0.8]] } });
-    const r = url.match(/sst\[last-(\d+):1:/);
-    if (r) {
-      if (failNrtRecent && url.includes(DATASET_NRT) && r[1] === '200') return new Response('x', { status: 500 });
-      const day = new Date(Date.parse('2026-12-19T12:00:00Z') - Number(r[1]) * 86_400_000).toISOString();
-      return json({ table: { columnNames: COLS, rows: [[day, 0, 43.125, 5.375, 15.2, 0.8]] } });
-    }
-    const m = url.match(/sst\[\((.+?)\):30:/);
-    if (!m) return new Response('requête inattendue', { status: 404 });
-    const idx = calls.filter((c) => c.includes(':30:')).length - 1;
-    if (idx === failChunk) return new Response('x', { status: 500 });
-    return json({ table: { columnNames: COLS, rows: [[m[1], 0, 43.125, 5.375, 14 + idx / 10, 0.1]] } });
-  };
-
-  it('/api/point assemble les tranches : historique trié, uniquement au pas de 30 j sur le jeu définitif', async () => {
-    const calls: string[] = [];
-    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25'), noaa(calls));
-    assert.equal(res.status, 200);
-    const body = await res.json();
-    const hist = calls.filter((c) => c.includes(':30:'));
-    assert.equal(hist.length, POINT_HISTORY.chunks);
-    assert.ok(hist.every((c) => c.includes(`/${DATASET_FINAL}.json`)));
-    assert.ok(!calls.some((c) => /:5:/.test(c)), 'plus de requête au pas de 5 jours');
-    assert.equal(body.history.length, POINT_HISTORY.chunks);
-    const dates = body.history.map((p: { date: string }) => p.date);
-    assert.deepEqual(dates, [...dates].sort());
-    assert.equal(dates[0], '1982-01-01');
+  it('tranches récentes : last-400 … last, sans trou ni chevauchement', () => {
+    const idx = POINT_RECENT_RANGES.map((r) => r.match(/^\[last-(\d+):1:(?:last-(\d+)|last)\]$/)!).map((m) => [Number(m[1]), m[2] ? Number(m[2]) : 0]);
+    assert.equal(idx[0][0], 400);
+    assert.equal(idx.at(-1)![1], 0);
+    for (let i = 1; i < idx.length; i++) assert.equal(idx[i][0], idx[i - 1][1] - 1);
   });
 
-  it('série récente : 8 tranches quotidiennes couvrant last-400…last, toutes du même jeu', async () => {
-    assert.equal(POINT_RECENT_RANGES[0], '[last-400:1:last-351]');
-    assert.equal(POINT_RECENT_RANGES.at(-1), '[last-50:1:last]');
-    const calls: string[] = [];
-    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25'), noaa(calls));
+  // NOAA simulée, avec compteur de requêtes simultanées (Cloudflare : 6 connexions au plus par exécution)
+  const noaa = (log: { calls: string[]; maxInFlight: number }, opts: { failHistoryChunk?: number; failNrtRecent?: boolean } = {}) => {
+    let inFlight = 0;
+    return async (input: RequestInfo | URL) => {
+      const url = decodeURIComponent(String(input));
+      log.calls.push(url);
+      const histIdx = url.includes(':30:') ? log.calls.filter((c) => c.includes(':30:')).length - 1 : -1;
+      inFlight++;
+      log.maxInFlight = Math.max(log.maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      if (url.includes('[(last)]')) return json({ table: { columnNames: COLS, rows: [['2026-12-19T12:00:00Z', 0, 43.125, 5.375, 15.2, 0.8]] } });
+      const r = url.match(/sst\[last-(\d+):1:/);
+      if (r) {
+        if (opts.failNrtRecent && url.includes(DATASET_NRT) && r[1] === '199') return new Response('x', { status: 500 });
+        const day = new Date(Date.parse('2026-12-19T12:00:00Z') - Number(r[1]) * DAY).toISOString();
+        return json({ table: { columnNames: COLS, rows: [[day, 0, 43.125, 5.375, 15.2, 0.8]] } });
+      }
+      const m = url.match(/sst\[\((.+?)\):30:/);
+      if (!m) return new Response('requête inattendue', { status: 404 });
+      if (histIdx === opts.failHistoryChunk) return new Response('x', { status: 500 });
+      return json({ table: { columnNames: COLS, rows: [[m[1], 0, 43.125, 5.375, 14, 0.1]] } });
+    };
+  };
+  const newLog = () => ({ calls: [] as string[], maxInFlight: 0 });
+
+  it('appel par défaut : série récente seule, 6 tranches du même jeu, jamais plus de 6 requêtes simultanées', async () => {
+    const log = newLog();
+    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25'), noaa(log));
+    assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.dataset, DATASET_NRT);
     assert.equal(body.recent.length, POINT_RECENT_RANGES.length);
-    assert.ok(!calls.some((c) => c.includes('last-400:1:last]')), 'plus de requête unique sur 400 jours');
+    assert.deepEqual(body.history, []);
+    assert.ok(!log.calls.some((c) => c.includes(':30:') || /:5:/.test(c)), 'pas d’historique dans cet appel');
+    assert.ok(log.maxInFlight <= MAX_PARALLEL_SOURCES, `${log.maxInFlight} requêtes simultanées`);
   });
 
-  it('une tranche récente NRT en échec : toute la série récente vient du jeu définitif (pas de mélange)', async () => {
-    const calls: string[] = [];
-    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25'), noaa(calls, -1, true));
+  it('part=history : historique trié au pas de 30 j sur le jeu définitif, cache 24 h, au plus 6 requêtes simultanées', async () => {
+    const log = newLog();
+    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25&part=history'), noaa(log));
     assert.equal(res.status, 200);
+    assert.match(res.headers.get('Cache-Control')!, /s-maxage=86400/);
     const body = await res.json();
-    assert.equal(body.dataset, DATASET_FINAL);
-    const finalRecent = calls.filter((c) => /sst\[last-\d+:1:/.test(c) && c.includes(`/${DATASET_FINAL}.json`));
+    const hist = log.calls.filter((c) => c.includes(':30:'));
+    assert.equal(hist.length, POINT_HISTORY.chunks);
+    assert.ok(hist.every((c) => c.includes(`/${DATASET_FINAL}.json`)));
+    assert.ok(!log.calls.some((c) => /sst\[last-/.test(c)), 'pas de série récente dans cet appel');
+    const dates = body.history.map((p: { date: string }) => p.date);
+    assert.equal(dates.length, POINT_HISTORY.chunks);
+    assert.deepEqual(dates, [...dates].sort());
+    assert.equal(dates[0], '1982-01-01');
+    assert.ok(log.maxInFlight <= MAX_PARALLEL_SOURCES, `${log.maxInFlight} requêtes simultanées`);
+  });
+
+  it('part inconnu : 400', async () => {
+    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25&part=tout'), noaa(newLog()));
+    assert.equal(res.status, 400);
+  });
+
+  it('une tranche récente NRT en échec : toute la série récente vient du jeu définitif (pas de mélange), cache court', async () => {
+    const log = newLog();
+    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25'), noaa(log, { failNrtRecent: true }));
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).dataset, DATASET_FINAL);
+    const finalRecent = log.calls.filter((c) => /sst\[last-\d+:1:/.test(c) && c.includes(`/${DATASET_FINAL}.json`));
     assert.equal(finalRecent.length, POINT_RECENT_RANGES.length);
     assert.match(res.headers.get('Cache-Control')!, /s-maxage=600/);
   });
 
-  it('une tranche en échec : erreur explicite, aucun historique partiel servi', async () => {
-    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25'), noaa([], 3));
+  it('une tranche d’historique en échec : erreur explicite, aucun historique partiel servi ni mis en cache', async () => {
+    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25&part=history'), noaa(newLog(), { failHistoryChunk: 3 }));
     assert.equal(res.status, 502);
     assert.equal(res.headers.get('Cache-Control'), 'no-store');
   });
@@ -197,7 +219,6 @@ describe('PROD-04 : Ma côte — historique au pas de 30 jours, en tranches para
   it('« Maximum à cette date » en fin d’année : la fenêtre franchit le 1er janvier, sans année hors période', () => {
     const pts = ['1982-01-03', '1982-12-28', '1984-01-05', '1985-07-01'].map((date) => ({ date, timestamp: 0, sst: 15, anom: 0 }));
     const s = sameDateAcrossYears(pts, '2026-12-31', 15);
-    // 1982-01-03 serait le « 31 décembre 1981 » : année hors période, ignorée
     assert.deepEqual(s.map((p) => [p.year, p.date]), [[1982, '1982-12-28'], [1983, '1984-01-05']]);
   });
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LocateFixed, MapPin, Thermometer, Activity, Trophy, TrendingUp, Search, X, Clock } from 'lucide-react';
-import type { MapResponse, PointResponse } from '../types';
+import type { MapResponse, PointResponse, PointHistoryResponse } from '../types';
 import { useApi, ApiState } from '../hooks/useApi';
 import { annualSummaries, linearTrend, sameDateAcrossYears, anomColor, round, computeSeriesMetrics } from '../lib/analysis';
 import { fmt, fmtSigned, fmtDate, fmtShortDate, fmtCoord } from '../lib/format';
@@ -33,7 +33,11 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
     }
   });
 
-  const state = useApi<PointResponse>(valid ? `/api/point?lat=${lat!.toFixed(2)}&lon=${lon!.toFixed(2)}` : null);
+  const pointQuery = valid ? `/api/point?lat=${lat!.toFixed(2)}&lon=${lon!.toFixed(2)}` : null;
+  const state = useApi<PointResponse>(pointQuery);
+  // Historique depuis 1982 : appel séparé (limite de connexions simultanées de Cloudflare), délai de 100 s
+  // car il se charge en arrière-plan une fois la série récente affichée (serveur : 90 s par tranche)
+  const histState = useApi<PointHistoryResponse>(pointQuery ? `${pointQuery}&part=history` : null, 100_000);
   const name = valid ? placeName(lat!, lon!) : null;
 
   useEffect(() => {
@@ -120,7 +124,7 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
         </Card>
       </div>
 
-      {valid && <PointDetails state={state} />}
+      {valid && <PointDetails state={state} histState={histState} />}
     </div>
   );
 }
@@ -135,11 +139,16 @@ function PlaceRow({ name, region, active, onClick }: { name: string; region: str
   );
 }
 
-function PointDetails({ state }: { state: ApiState<PointResponse> }) {
+function PointDetails({ state, histState }: { state: ApiState<PointResponse>; histState: ApiState<PointHistoryResponse> }) {
   const d = state.data;
+  const h = histState.data;
   const recentM = useMemo(() => (d ? computeSeriesMetrics(d.recent) : null), [d]);
-  const sameDate = useMemo(() => (d && d.recent.length ? sameDateAcrossYears([...d.history, ...d.recent], d.recent[d.recent.length - 1].date, 15) : []), [d]);
-  const years = useMemo(() => (d ? annualSummaries(d.history) : []), [d]);
+  const sameDate = useMemo(() => (d && h && d.recent.length ? sameDateAcrossYears([...h.history, ...d.recent], d.recent[d.recent.length - 1].date, 15) : []), [d, h]);
+  const years = useMemo(() => (h ? annualSummaries(h.history) : []), [h]);
+  // Historique : en cours, indisponible (erreur affichée, aucune valeur de substitution) ou prêt
+  const histPending = !h && histState.loading;
+  const histError = !h && !histState.loading ? histState.error || 'Historique indisponible' : null;
+  const histHint = histPending ? 'Chargement de l’historique depuis 1982…' : histError ? `Historique indisponible : ${histError}` : undefined;
   const trend = useMemo(() => {
     const c = years.filter((y) => y.complete);
     if (c.length < 5) return null;
@@ -179,7 +188,7 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
           value={record ? fmt(record.sst, 1) : '—'}
           unit="°C"
           icon={<Trophy className="h-4 w-4" />}
-          hint={record ? `En ${record.year} (±15 j, relevé tous les 30 j depuis 1982)${first ? ` · ${fmt(first.sst, 1)} °C en ${first.year}` : ''}` : undefined}
+          hint={record ? `En ${record.year} (±15 j, relevé tous les 30 j depuis 1982)${first ? ` · ${fmt(first.sst, 1)} °C en ${first.year}` : ''}` : histHint}
         />
         <Stat
           label="Tendance locale"
@@ -187,7 +196,7 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
           unit="°C/déc."
           tone={(trend ?? 0) >= 0 ? 'warm' : 'cold'}
           icon={<TrendingUp className="h-4 w-4" />}
-          hint={`Maille ${fmtCoord(d.cell.lat, d.cell.lon)}`}
+          hint={histHint ?? `Maille ${fmtCoord(d.cell.lat, d.cell.lon)}`}
         />
       </section>
 
@@ -212,6 +221,9 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
         <Card>
           <CardHeader title={`Le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}, chaque année`} subtitle="Relevé le plus proche de cette date (±15 j) chaque année depuis 1982" />
           <div className="px-2 pb-4 sm:px-4">
+            {!h ? (
+              <HistoryPlaceholder pending={histPending} error={histError} onRetry={histState.reload} height={240} />
+            ) : (
             <BarChart
               height={240}
               bars={sameDate.map((p) => ({
@@ -227,15 +239,25 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
               zeroBased={false}
               signed={false}
             />
+            )}
           </div>
         </Card>
         <Card>
           <CardHeader title="Bandes du réchauffement local" subtitle="Anomalie moyenne de chaque année à ce point" />
           <div className="p-5 sm:p-6">
-            <Stripes height={150} items={years.map((y) => ({ key: y.year, color: anomColor(y.meanAnom * 1.5), label: `${y.year} : ${fmtSigned(y.meanAnom, 2)} °C` }))} />
+            {!h ? (
+              <HistoryPlaceholder pending={histPending} error={histError} onRetry={histState.reload} height={150} />
+            ) : (
+              <Stripes height={150} items={years.map((y) => ({ key: y.year, color: anomColor(y.meanAnom * 1.5), label: `${y.year} : ${fmtSigned(y.meanAnom, 2)} °C` }))} />
+            )}
           </div>
         </Card>
       </div>
     </div>
   );
+}
+
+function HistoryPlaceholder({ pending, error, onRetry, height }: { pending: boolean; error: string | null; onRetry: () => void; height: number }) {
+  if (pending) return <div style={{ height }}><Skeleton className="h-full w-full" /></div>;
+  return <ErrorState compact message={error || 'Historique indisponible'} onRetry={onRetry} />;
 }
