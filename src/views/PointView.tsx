@@ -138,7 +138,7 @@ function PlaceRow({ name, region, active, onClick }: { name: string; region: str
 function PointDetails({ state }: { state: ApiState<PointResponse> }) {
   const d = state.data;
   const recentM = useMemo(() => (d ? computeSeriesMetrics(d.recent) : null), [d]);
-  const sameDate = useMemo(() => (d && d.recent.length ? sameDateAcrossYears([...d.history, ...d.recent], d.recent[d.recent.length - 1].date, 3) : []), [d]);
+  const sameDate = useMemo(() => (d && d.recent.length ? sameDateAcrossYears([...d.history, ...d.recent], d.recent[d.recent.length - 1].date, 15) : []), [d]);
   const years = useMemo(() => (d ? annualSummaries(d.history) : []), [d]);
   const trend = useMemo(() => {
     const c = years.filter((y) => y.complete);
@@ -179,7 +179,7 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
           value={record ? fmt(record.sst, 1) : '—'}
           unit="°C"
           icon={<Trophy className="h-4 w-4" />}
-          hint={record ? `En ${record.year} (±3 j, relevé tous les 5 j depuis 1982)${first ? ` · ${fmt(first.sst, 1)} °C en ${first.year}` : ''}` : undefined}
+          hint={record ? `En ${record.year} (±15 j, relevé tous les 30 j depuis 1982)${first ? ` · ${fmt(first.sst, 1)} °C en ${first.year}` : ''}` : undefined}
         />
         <Stat
           label="Tendance locale"
@@ -210,7 +210,7 @@ function PointDetails({ state }: { state: ApiState<PointResponse> }) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title={`Le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}, chaque année`} subtitle="Température de l'eau à la même date depuis 1982" />
+          <CardHeader title={`Le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}, chaque année`} subtitle="Relevé le plus proche de cette date (±15 j) chaque année depuis 1982" />
           <div className="px-2 pb-4 sm:px-4">
             <BarChart
               height={240}
