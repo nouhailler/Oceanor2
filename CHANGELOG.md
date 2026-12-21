@@ -20,9 +20,11 @@ PROD-01 à 03 : déployés en production (`main` @ a97b891, PR #4). Le numéro d
 
 #### Corrigé (PROD-04, décision de l'utilisateur du 2026-12-21)
 - **Ma côte** ne se chargeait pas en production : les requêtes ERDDAP dépassaient le délai de 45 s.
-  - L'historique depuis 1982 passe du pas de 5 jours au **pas de 30 jours**, demandé en 9 tranches parallèles.
-  - Les 400 derniers jours quotidiens sont demandés en 8 tranches parallèles issues du même jeu.
-  - Résultat mesuré sur la vraie NOAA : 18 à 38 s par point, contre un délai dépassé auparavant.
+  - L'historique depuis 1982 passe du pas de 5 jours au **pas de 30 jours**.
+  - Il est servi par un appel séparé, `/api/point?part=history` (délai de 90 s, cache 24 h).
+  - Chaque appel découpe sa série en 6 tranches parallèles, la limite de connexions de Cloudflare Workers.
+  - La série récente s'affiche d'abord ; l'historique suit, ou affiche une erreur explicite.
+  - Mesuré sur Cloudflare : 12 à 34 s.
 - **Maximum à cette date** : la fenêtre passe de ±3 à **±15 jours** pour retrouver un relevé par année, et franchit le 1er janvier. Libellés mis à jour. La méthode est décrite dans `docs/METHODOLOGIE_SCIENTIFIQUE.md`.
 
 ---
