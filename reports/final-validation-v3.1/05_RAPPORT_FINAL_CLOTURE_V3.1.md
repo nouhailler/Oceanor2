@@ -8,7 +8,25 @@
 
 **Production :** https://oceanor2.pages.dev
 
-# Statut : NON CLOTURÉ
+# Statut : CLOTURÉ AVEC RÉSERVES
+
+> **Mise à jour du 2026-12-21 au soir.** Le statut était **NON CLOTURÉ** (sections 1 à 7 ci-dessous, conservées telles quelles). Sur décision de l'utilisateur, « Ma côte » a été corrigée (PR #6, #7, #8 ; `06_MA_COTE_PROD04.md`), puis l'utilisateur a demandé la clôture.
+>
+> **Pourquoi « avec réserves » et pas « non clôturé ».** Les sept onglets affichent désormais des données NOAA réelles en production. Ma côte n'est plus vide : en production, 8 appels sur 12 ont réussi à 20:50 UTC, 6 sur 11 (hors cache) à 21:36 UTC, et les points déjà chargés sont servis par le cache.
+>
+> **Réserve majeure, à lire avant tout usage public.** Le **premier chargement** d'un point de Ma côte jamais demandé **échoue souvent** : de 1 sur 3 à près de 1 sur 2 selon le moment. Pendant un quart d'heure, il a même échoué à chaque relance (0 sur 5 à 21:42 UTC), alors que la NOAA répondait normalement ailleurs. L'échec est affiché honnêtement, avec un bouton Réessayer et aucune valeur de substitution. La cause se situe dans le trajet Cloudflare → ERDDAP ; elle n'est pas corrigeable dans le code sans stockage ni précalcul. C'est un statut **limite** : si un taux de réussite élevé au premier chargement est exigé pour Ma côte, le statut correct reste NON CLOTURÉ.
+>
+> **Autres réserves, inchangées :**
+> - PROD-05 : séries « depuis 1982 » de l'Explorer souvent en échec au premier chargement ;
+> - PROD-06 : `/api/health` ne vérifie pas que les sources NOAA répondent ;
+> - PROD-07 : l'étiquette « à l'instant » peut accompagner une réponse servie par un cache ;
+> - aucun appareil physique n'a été testé.
+>
+> Production à la clôture : `main` @ `ed47718`, CI et déploiement Cloudflare verts. Contrôles : lint OK, 69 tests sur 69, build OK, e2e 19/19. Aucun test n'a été lancé après 21:43 UTC, à la demande de l'utilisateur.
+
+---
+
+## Statut initial (avant correction de Ma côte) : NON CLOTURÉ
 
 ## 1. Justification
 

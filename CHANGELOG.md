@@ -18,13 +18,15 @@ PROD-01 à 03 : déployés en production (`main` @ a97b891, PR #4). Le numéro d
 - `tests/production-v31.test.ts` (8 tests) et 2 contrôles mobiles dans `tests/e2e/smoke.cjs`.
 - Rapports de validation en production : `reports/final-validation-v3.1/`.
 
-#### Corrigé (PROD-04, décision de l'utilisateur du 2026-12-21)
+#### Corrigé partiellement (PROD-04, décision de l'utilisateur du 2026-12-21)
 - **Ma côte** ne se chargeait pas en production : les requêtes ERDDAP dépassaient le délai de 45 s.
   - L'historique depuis 1982 passe du pas de 5 jours au **pas de 30 jours**.
   - Il est servi par un appel séparé, `/api/point?part=history` (délai de 90 s, cache 24 h).
   - Chaque appel découpe sa série en 6 tranches parallèles, la limite de connexions de Cloudflare Workers.
   - La série récente s'affiche d'abord ; l'historique suit, ou affiche une erreur explicite.
-  - Mesuré sur Cloudflare : 12 à 34 s.
+  - Mesuré sur Cloudflare : 12 à 34 s quand la NOAA répond.
+  - La recherche de la maille la plus proche fait 4 essais courts de 8 s (PR #8).
+  - **Réserve.** Le premier chargement d'un point échoue encore souvent : 6 réussites sur 11 appels à 21:36 UTC, à cause du trajet Cloudflare → NOAA. Voir `reports/final-validation-v3.1/06_MA_COTE_PROD04.md`.
 - **Maximum à cette date** : la fenêtre passe de ±3 à **±15 jours** pour retrouver un relevé par année, et franchit le 1er janvier. Libellés mis à jour. La méthode est décrite dans `docs/METHODOLOGIE_SCIENTIFIQUE.md`.
 
 ---
