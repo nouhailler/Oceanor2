@@ -1,6 +1,6 @@
-# CONTEXT — Référence scientifique et technique d'Oceanor (v3.2)
+# 🧭 CONTEXT — Référence, historique et feuille de route d'Oceanor (v3.2)
 
-Ce document décrit l'état **réel** du code à la version 3.2.0 (v3.1.0 + questionnaire d'accueil et profils d'affichage). Les méthodes sont détaillées dans [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](docs/METHODOLOGIE_SCIENTIFIQUE.md) ; l'audit et ses preuves dans [`reports/audit-v3.1/`](reports/audit-v3.1/). Les composants des versions 2.x (menu hamburger, visite guidée, modales, graphique Canvas, générateur climatologique de secours) **n'existent plus** depuis la v3.0.
+> **À lire en premier par toute personne (ou tout agent) qui reprend le projet.** Ce document décrit l'état **réel** du code à la version 3.2.0 (v3.1.0 + questionnaire d'accueil et profils d'affichage), **tout ce qui a été fait** jusqu'ici (§ 9) et **tout ce qu'il reste à faire** (§ 10), avec les règles de travail en vigueur (§ 11). Les méthodes sont détaillées dans [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](docs/METHODOLOGIE_SCIENTIFIQUE.md) ; l'audit et ses preuves dans [`reports/audit-v3.1/`](reports/audit-v3.1/). Les composants des versions 2.x (menu hamburger, visite guidée, modales, graphique Canvas, générateur climatologique de secours) **n'existent plus** depuis la v3.0.
 
 ## 1. Mission
 
@@ -46,7 +46,53 @@ Longitudes en degrés Est (0–360), identiques dans `src/services/zones.ts` et 
 - Moyennes spatiales pondérées par cos(latitude), mailles terrestres (NaN) exclues.
 - **Ma côte** : Cloudflare Workers limite à 6 les connexions sortantes simultanées par appel. La série récente et l'historique font donc chacun 6 tranches (`MAX_PARALLEL_SOURCES`), dans deux appels séparés. Les tranches de l'historique sont alignées sur la grille de 30 jours depuis le 1982-01-01, chacune se terminant la veille du début de la suivante. La recherche de maille fait 4 essais de 8 s (NRT, définitif, NRT, définitif). Le jeu définitif a des jours manquants dans les années 1990 : 40 à 43 années sur 45 couvertes.
 
-## 6. Gel fonctionnel (v3.1)
+## 6. Profils d'affichage (v3.2.0)
+
+### Principe
+Un profil **masque** des parties existantes ; il ne crée ni ne modifie aucune donnée ni aucun calcul. Tout est réaffichable dans les Réglages.
+
+### Fichiers
+| Fichier | Rôle |
+| --- | --- |
+| `src/lib/profiles.ts` | Logique pure, testée : catalogue `FEATURES` (14 parties), `PROFILES` (5), questionnaire (`USEFUL_ITEMS`, `TERMS`), `baseProfile`, `recommend`, `parseState`, `isVisible`, `setHidden`, `isAdjusted` |
+| `src/hooks/useProfile.tsx` | `ProfileProvider` et `useProfile()` : état partagé, lecture et écriture `localStorage` (clé `oceanor-profile`), `firstRun` si rien n'est enregistré |
+| `src/components/Onboarding.tsx` | Questionnaire (accueil, 6 questions, résultat), affiché en plein écran au premier lancement |
+| `src/views/SettingsView.tsx` | Réglages (`#/reglages`, bouton engrenage de l'en-tête) : profil actuel, « Tout afficher », « Refaire le questionnaire », choix du profil, interrupteur par partie |
+| `src/App.tsx` | Filtre des onglets (bureau et mobile), écran « onglet masqué » (« Ouvrir cette fois » pour la session ou « Réafficher l'onglet ») |
+| `src/lib/router.ts` | Vue `settings` hors onglets (`nav: false`) |
+
+### Parties masquables (14)
+- **Onglets** : `view.explorer`, `view.climate`, `view.point`, `view.enso`, `view.heat`, `view.learn`.
+- **Aujourd'hui** : `overview.ranking` (classement des bassins), `overview.extremes` (extrêmes du jour), `overview.enso` (encadré El Niño, rattaché à `view.enso`).
+- **Explorer** : `explorer.episodes` (épisodes de chaleur et surlignage sur le graphique), `explorer.export` (bouton CSV).
+- **Années** : `climate.stripes` (bandes du réchauffement), `climate.annual` (anomalie annuelle et top 10).
+- **Ma côte** : `point.history` (historique depuis 1982, maximum à cette date, tendance locale). Masqué, l'appel `/api/point?part=history` n'est **pas** fait.
+
+Une partie dont l'onglet est masqué est invisible. Réafficher une partie réaffiche son onglet. Jamais masqués : l'en-tête, la carte et les indicateurs du jour, la carte « Ma côte » de l'accueil si l'onglet est visible, les Réglages.
+
+### Profils
+| Id | Libellé | Masqué |
+| --- | --- | --- |
+| `decouverte` | Découverte | classement, extrêmes, encadré El Niño, Explorer, anomalie annuelle, El Niño, Chaleur |
+| `mer` | En mer | classement, encadré El Niño, Explorer, Années, El Niño, Chaleur |
+| `education` | Enseignement | épisodes de chaleur, export CSV |
+| `passionne` | Passionné | export CSV |
+| `complet` | Complet | rien |
+
+### Règles de recommandation (`baseProfile`, puis `recommend`)
+1. Score de connaissance = niveau (0–3) + score de vocabulaire (0 terme → 0 ; 1–2 → 1 ; 3–4 → 2 ; 5–6 → 3).
+2. Recherche (activité ou amélioration) → **Complet** ; score ≥ 5 → **Complet**.
+3. Enseignement (activité) ou « mes cours » → **Enseignement**.
+4. Activités en mer ou « mes sorties » → **En mer**.
+5. Journalisme ou « mes articles » → **Passionné**.
+6. Sinon : score ≤ 2 → **Découverte**, au-delà → **Passionné**.
+7. Ajustements : les attentes réaffichent ce qui les sert ; « Utile » réaffiche (et l'emporte sur tout) ; « Inutile » masque (et l'emporte sur les attentes). Chaque ajustement produit une raison affichée.
+8. Choisir un autre profil sur l'écran final l'applique **sans** ajustement. « Passer » ou « Tout afficher » enregistre **Complet**.
+
+### Stockage
+`{"profile": "<id>", "hidden": ["<partie>", …]}`. Absent → premier lancement (questionnaire). Illisible ou profil inconnu → tout afficher. Parties inconnues ignorées. Les réponses au questionnaire ne sont **pas** conservées.
+
+## 7. Gel fonctionnel
 
 Le périmètre fonctionnel est **gelé** à la v3.1.0 : 7 onglets, 8 régions, 5 périodes, 3 sources NOAA (OISST/ERDDAP, CPC ONI, NCEI OHC). Sont seuls autorisés ensuite :
 1. corrections d'anomalies avérées, chacune avec un test de non-régression ;
@@ -56,39 +102,137 @@ Le périmètre fonctionnel est **gelé** à la v3.1.0 : 7 onglets, 8 régions, 5
 
 Toute nouvelle source, région, vue ou indicateur relève d'une version majeure ultérieure, après revue.
 
-**Exception décidée par l'utilisateur (v3.2.0, 2026-12-22)** : questionnaire d'accueil, profils d'affichage et page Réglages. Ils ne font que masquer ou réafficher des parties existantes : aucune source, région, donnée ni calcul n'est ajouté ou modifié.
+**Exception décidée par l'utilisateur (v3.2.0, 2026-12-22)** : questionnaire d'accueil, profils d'affichage et page Réglages. Ils ne font que masquer ou réafficher des parties existantes : aucune source, région, donnée ni calcul n'est ajouté ou modifié. Toute autre évolution fonctionnelle demande de nouveau une décision explicite de l'utilisateur.
 
-## 7. Maintenance
+## 8. Maintenance
 
 - Glossaire : `src/data/climateGlossary.ts`.
 - Une région se définit **à deux endroits** (`src/services/zones.ts` et `API_ZONES` dans `server/oceanApi.ts`) ; le test `audit-v31` vérifie leur égalité.
-- Vérification : `npm run lint && npm test && npm run build` ; parcours navigateur (API simulée) : `node tests/e2e/smoke.cjs` (voir l'en-tête du script).
+- Une nouvelle partie masquable s'ajoute dans `FEATURES` (`src/lib/profiles.ts`), puis dans la vue avec `useProfile().show(id)`. Les tests `profiles` vérifient que profils et réponses ne visent que des parties connues.
+- Version : `package.json`, `package-lock.json` (2 lignes en tête), `src/hooks/useAppUpdater.ts` (`APP_CURRENT_VERSION`) et `public/version.json` (lu par la notification de mise à jour).
+- Vérification : `npm run lint && npm test && npm run build` ; parcours navigateur (API simulée) : `npm run dev` puis `node tests/e2e/smoke.cjs` (voir l'en-tête du script).
+- Fusion des PR : rebase sur `main` (historique linéaire). Une PR n'est fusionnée qu'à la demande explicite de l'utilisateur.
+- Environnement cloud Claude « Oceanor2 » : hôtes autorisés `oceanor2.pages.dev`, `claude-vibrant-shannon-g62jq.oceanor2.pages.dev` (aperçu de la branche), `coastwatch.pfeg.noaa.gov`, `www.cpc.ncep.noaa.gov`, `www.ncei.noaa.gov`. Node `fetch` passe par le proxy avec `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`. Annuler un run GitHub Actions depuis cet environnement est refusé (403) : l'utilisateur le fait dans l'interface GitHub.
 
-## 8. Reste à faire
+## 9. Historique — ce qui a été fait
 
-État au **2026-12-22** : **v3.2.0** fusionnée sur `main` (`06ca474`, PR #11, CI verte), déploiement en production non vérifié. La v3.1 reste clôturée **avec réserves** (documentation de clôture : `3e1fab0`). Détail : [`reports/final-validation-v3.1/`](reports/final-validation-v3.1/), notamment `04_ANOMALIES_RESTANTES.md` et `06_MA_COTE_PROD04.md`. Les tests contre la production et la NOAA ont été arrêtés à 21:43 UTC à la demande de l'utilisateur.
+### Avant la v3.0
+Prototype (commits `e485955` → `5877765`) : tableau de bord en récit, zones océaniques, carte d'anomalies, comparaisons saisonnières. Il reposait en partie sur des **données statiques ou simulées**.
 
-### Priorité 1 — Ma côte, premier chargement (PROD-04, réserve majeure)
-- **Constat** : sur les points pas encore en cache, 6 appels réussis sur 11 à 21:36 UTC, puis 0 sur 5 à 21:42 UTC. Au même moment, ERDDAP répondait en 0,4–0,7 s depuis l'environnement de test, et `/api/data` et `/api/map` répondaient en production.
+### v3.0.0 — 2026-12-14 · PR #1 (`9d6381a`)
+Demande : « design moderne », « enlever tout ce qui est données statiques et remplacer par des données dynamiques ».
+- Suppression de tous les générateurs et séries codées en dur ; API unifiée `server/oceanApi.ts` partagée entre Cloudflare et le serveur de dev.
+- Nouvelle interface à 7 onglets, thème clair/sombre, navigation mobile, graphiques SVG, carte mondiale cliquable, Ma côte, Années, El Niño, Chaleur, export CSV, liens partageables.
+
+### v3.1.0 — 2026-12-20 · PR #2 (`329f7c6`) et PR #3 (`d44f912`)
+Mission « audit final, validation scientifique et gel fonctionnel ».
+- CI réparée (workflow invalide, action Cloudflare introuvable) : premier run vert du dépôt.
+- Corrections : Service Worker qui servait des réponses `/api` périmées, mer Noire incluse dans la Méditerranée, ENSO « conditions » / « épisode », statut provisoire / définitif, carte vide.
+- `docs/METHODOLOGIE_SCIENTIFIQUE.md`, rapports `reports/audit-v3.1/` (10 fichiers), 51 tests.
+- PR #3 : guide `CLOUDFLARE_DEPLOYMENT.md` et résultats CI après fusion.
+
+### Clôture opérationnelle v3.1 — 2026-12-21 · PR #4, #5
+Mission « clôture opérationnelle et validation finale » en production.
+- **PROD-01** (`dfde856`) : un seul nouvel essai sur 502/503/504 rapide de la NOAA.
+- **PROD-02** (`dfde856`) : cache de 10 min seulement pour une réponse servie en repli sur le jeu définitif.
+- **PROD-03** (`a97b891`) : Années et Ma côte n'élargissent plus la page à 834 px sur mobile.
+- PR #5 (`a8196eb`) : rapports `reports/final-validation-v3.1/01` à `05` ; statut initial **NON CLOTURÉ** à cause de PROD-04.
+
+### Ma côte au pas de 30 jours (PROD-04) — 2026-12-21 · PR #6, #7, #8
+Demande : « Corrige Ma côte avec l'historique au pas de 30 jours ».
+- PR #6 (`f9669dd`, `1ae97cd`) : historique au pas de 30 jours, requêtes en tranches, maximum à ±15 jours franchissant le 1er janvier. **Échec en production** (17 requêtes parallèles, au-delà des 6 connexions de Cloudflare) alors que tout passait en local.
+- PR #7 (`90008b6`, `5e31ab1`) : deux appels de 6 tranches chacun (série récente puis `part=history`), tranches contiguës, tests de concurrence. Fonctionne **partiellement**.
+- PR #8 (`ed47718`) : recherche de maille en 4 essais de 8 s alternant NRT et définitif. **Pas d'amélioration mesurable.**
+- Mesures réelles (détail : `06_MA_COTE_PROD04.md`) : à 21:36 UTC, 6 appels réussis sur 11 hors cache ; à 21:42 UTC, 0 sur 5, alors que la NOAA répondait en 0,4–0,7 s depuis l'environnement de test.
+
+### Clôture avec réserves — 2026-12-21 · PR #9 (`3e1fab0`), PR #10 (`6ce58ac`)
+- PR #9 : rapport `06_MA_COTE_PROD04.md`, rapports 04 et 05 mis à jour : **CLOTURÉ AVEC RÉSERVES**. La revue Codex a signalé une incohérence d'en-tête dans le rapport 05 (§ 10).
+- L'utilisateur a demandé d'**arrêter les tests** contre la production et la NOAA (21:43 UTC) et d'arrêter la CI.
+- PR #10 : README, CONTEXT (reste à faire) et CHANGELOG.
+
+### v3.2.0 — 2026-12-22 · PR #11 (`06ca474`), PR #12 (`9a241e2`)
+Demande : page d'accueil qui pose des questions (connaissances, attentes, activité, niveau, vocabulaire, ce qu'il faut améliorer, ce qui est utile ou inutile), profils qui masquent des parties, Réglages pour changer de profil ou tout réafficher.
+- Questionnaire, 5 profils, 14 parties masquables, Réglages, écran « onglet masqué » (§ 6).
+- Tests : 16 tests `profiles` (total 85) et 12 contrôles navigateur (total 30), captures ordinateur et iPhone 13 sans débordement.
+- CI verte ; **pas de vérification en production** (tests arrêtés à la demande de l'utilisateur).
+- PR #12 : documentation de l'état après fusion.
+
+### Leçons retenues
+- Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
+- Un code HTTP 200 ne suffit pas : contrôler le contenu et la structure des réponses.
+- Le stride ERDDAP compte des **indices**, pas des jours ; le jeu définitif a des jours manquants dans les années 1990.
+- Dans un Worker, les requêtes au-delà de 6 attendent leur tour pendant que leur délai court déjà.
+
+## 10. Feuille de route — ce qu'il reste à faire
+
+État au **2026-12-22** : **v3.2.0** sur `main` (`9a241e2`), CI verte, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+
+### 🔴 Priorité 1 — Vérifier la v3.2.0 en production
+Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
+- [ ] le bundle servi correspond au build de `main` ;
+- [ ] le questionnaire s'affiche à la première visite, et pas à la suivante ;
+- [ ] chaque profil masque bien ce qu'il annonce (onglets du haut **et** barre mobile) ;
+- [ ] « Passer », « Tout afficher », « Refaire le questionnaire » ;
+- [ ] Réglages : interrupteurs, profil « ajusté » ;
+- [ ] lien direct vers un onglet masqué : « Ouvrir cette fois » et « Réafficher l'onglet » ;
+- [ ] Ma côte avec historique masqué : aucun appel `part=history` ;
+- [ ] notification de mise à jour vers 3.2.0 pour un visiteur qui avait la 3.1.0 en cache (PWA) ;
+- [ ] aucune erreur dans la console.
+
+### 🔴 Priorité 2 — Ma côte, premier chargement (PROD-04, réserve majeure)
+- **Constat** : hors cache, 6 appels réussis sur 11 (21:36 UTC), puis 0 sur 5 (21:42 UTC). Au même moment, ERDDAP répondait en 0,4–0,7 s depuis l'environnement de test, `/api/data` et `/api/map` répondaient en production.
 - **Échecs observés** : recherche de maille en échec après 4 × 8 s = 32 s, erreurs 503 de la NOAA, série récente au-delà de 44 s.
-- **À faire d'abord** : établir la cause avant toute correction. Hypothèse **non vérifiée** : la NOAA limiterait le débit par adresse IP de sortie de Cloudflare. Mesurer, dans les journaux Cloudflare (`wrangler pages deployment tail`), la durée et le statut de chaque requête ERDDAP d'un appel `/api/point`.
-- **Pistes à arbitrer** (chacune change la fonctionnalité ou l'architecture, donc à décider avec l'utilisateur, périmètre gelé) :
+- [ ] **Établir la cause avant toute correction.** Hypothèse **non vérifiée** : la NOAA limiterait le débit par adresse IP de sortie de Cloudflare. Mesurer dans les journaux Cloudflare (`wrangler pages deployment tail`) la durée et le statut de chaque requête ERDDAP d'un appel `/api/point`.
+- [ ] Documenter la cause dans `reports/final-validation-v3.1/06_MA_COTE_PROD04.md` avant de corriger (règle : documenter avant de corriger).
+- **Pistes à arbitrer avec l'utilisateur** (chacune change la fonctionnalité ou l'architecture) :
   - moins de requêtes parallèles par appel ;
-  - mettre en cache la maille trouvée plus longtemps, ou la calculer côté client à partir de la carte ;
-  - précalculer l'historique des points les plus consultés.
+  - mise en cache plus longue de la maille trouvée, ou calcul de la maille côté client à partir de la carte du jour ;
+  - précalcul de l'historique des points les plus consultés ;
+  - historique plus court par défaut, chargé en entier à la demande.
+- [ ] Après correction : nouvelle mesure **en production** sur des points jamais demandés (Marseille, Brest, Pacifique, Sydney, Morbihan, Égée, Hawaï, Le Cap).
 
-### Priorité 2 — Documentation
-- `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md` : l'en-tête « Version en production à la clôture » (l. 5–7) indique encore `a97b891`, alors que la note de clôture (l. 25) indique `ed47718`. Relabelliser ce bloc en « état avant PROD-04 » et ajouter `ed47718` comme version de clôture. Signalé par la revue Codex de la PR #9.
+### 🟠 Priorité 3 — Documentation à corriger
+- [ ] `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md` : l'en-tête « Version en production à la clôture » (l. 5–7) indique `a97b891` alors que la note de clôture (l. 25) indique `ed47718`. Relabelliser le bloc en « état avant PROD-04 » et ajouter `ed47718` comme version de clôture (revue Codex, PR #9).
+- [ ] `reports/audit-v3.1/LIMITES_CONNues.md`, limite 16 : décrit encore un maximum « sur un échantillon tous les 5 jours » ; c'est désormais ±15 jours sur un relevé tous les 30 jours.
+- [ ] `docs/METHODOLOGIE_SCIENTIFIQUE.md` et `CLOUDFLARE_DEPLOYMENT.md` sont titrés « v3.1 » : préciser qu'ils restent valables en v3.2 (aucune méthode ni déploiement modifié).
 
-### Anomalies mineures non corrigées (conformes à la conception)
-- PROD-05 : trajet Cloudflare → NOAA instable (522, délais dépassés). Externe ; non corrigeable sans ajouter un relais, ce qui est interdit.
-- PROD-06 : `/api/health` ne vérifie pas les sources NOAA.
-- PROD-07 : « à l'instant » affiché pour une réponse servie par un cache HTTP. La date de la mesure reste exacte.
-
-### Profils (v3.2) — à valider
-- Vérifier la v3.2.0 **en production** : questionnaire à la première visite (navigation privée), choix d'un profil, onglets masqués, Réglages et « Tout afficher », sur ordinateur et mobile. Seuls des tests locaux avec API simulée ont été faits.
-- Faire relire le questionnaire et la composition des 5 profils par des utilisateurs réels ; ajuster `PROFILES` et `baseProfile` dans `src/lib/profiles.ts` si besoin.
+### 🟡 Priorité 4 — Profils (v3.2)
+- [ ] Faire tester le questionnaire par de vrais utilisateurs de chaque type ; ajuster `PROFILES` et `baseProfile` si besoin.
+- [ ] Accessibilité du questionnaire : pas de piège du focus dans la fenêtre ni de fermeture par Échap ; à ajouter, puis vérifier au lecteur d'écran.
+- [ ] Le profil est propre à chaque navigateur (pas de synchronisation, par conception) ; les réponses ne sont pas conservées, donc « Refaire le questionnaire » repart de zéro.
+- [ ] Un visiteur qui arrive par un lien partagé voit d'abord le questionnaire : vérifier que c'est souhaité.
 - Les profils ne corrigent pas PROD-04 : tant que l'historique de Ma côte est affiché, `/api/point?part=history` est appelé.
 
-### Vérifications à refaire après toute correction
-`npm run lint && npm test && npm run build`, `node tests/e2e/smoke.cjs`, puis mesures **en production** sur des points non encore en cache. Un test local ne prouve pas le fonctionnement en production.
+### 🟡 Priorité 5 — Qualité et technique
+- [ ] Exécuter le parcours navigateur (`tests/e2e/smoke.cjs`) en CI : il ne tourne qu'en local aujourd'hui.
+- [ ] Secret `CLOUDFLARE_API_TOKEN` absent : l'étape de déploiement du workflow ne s'exécute jamais ; la production passe par l'intégration Git Cloudflare. Ajouter le secret ou retirer l'étape.
+- [ ] Mise à jour PWA en production : jamais testée.
+- [ ] Aucun appareil mobile physique testé (émulation iPhone 13 seulement).
+- [ ] Durée CPU de la fonction Cloudflare sur les grandes réponses ERDDAP : non mesurée.
+- [ ] Requêtes simultanées identiques non dédupliquées côté serveur.
+
+### ⚪ Anomalies mineures et limites assumées (non corrigées, conformes à la conception)
+- PROD-05 : trajet Cloudflare → NOAA instable (522, délais dépassés). Externe ; non corrigeable sans ajouter un relais, ce qui est interdit.
+- PROD-06 : `/api/health` ne vérifie pas les sources NOAA.
+- PROD-07 : « à l'instant » affiché pour une réponse servie par un cache HTTP ; la date de la mesure reste exacte.
+- Scientifiques (voir `LIMITES_CONNues.md`) : épisodes de chaleur simplifiés (pas Hobday 2016), tendances sans intervalle de confiance, moyennes annuelles sur ~12 relevés par an, résolution grossière des grandes régions sur longue période, boîtes rectangulaires, SST sous la glace incluse, libellés d'intensité ENSO non officiels, incertitude OHC avant 2005.
+
+### ✅ Vérifications à refaire après toute modification
+1. `npm run lint && npm test && npm run build` ;
+2. `npm run dev` puis `node tests/e2e/smoke.cjs` ;
+3. CI verte sur la PR ;
+4. après fusion, mesures **en production** (avec accord de l'utilisateur) : contenu des réponses, pas seulement le code HTTP.
+
+## 11. Règles de travail en vigueur
+
+Fixées par l'utilisateur et toujours applicables :
+- 🧊 Périmètre gelé : aucune nouvelle fonctionnalité ni modification de fonctionnalité sans demande explicite ; pas de refactorisation sans nécessité ; préserver architecture, données, calculs scientifiques et choix techniques.
+- 📝 Toute anomalie est **documentée avant** d'être corrigée, avec un test qui échoue sans le correctif.
+- 🚫 Ne jamais masquer une erreur de source, remplacer des données indisponibles par des données fictives, ni présenter des données de démonstration ou de repli comme réelles.
+- 🔬 Aucune validation sans preuve vérifiable ; ne jamais inventer ou simuler un résultat de test ; ne pas prétendre avoir fait un test navigateur ou vérifié un déploiement qui n'a pas eu lieu.
+- 🌐 Un test local n'est pas une preuve de fonctionnement en production ; un HTTP 200 ne suffit pas.
+- 🧾 Distinguer clairement vérifications réalisées, vérifications impossibles et anomalies constatées ; ne pas choisir le statut le plus favorable pour clore artificiellement.
+- 🔐 Ne jamais afficher ni enregistrer de secrets, jetons ou variables sensibles ; ne pas modifier les secrets.
+- 📦 Pas de nouvelle source de données ; pas de changement arbitraire de dépendances.
+- 🔀 Ne fusionner une PR qu'à la demande de l'utilisateur, et jamais si les contrôles révèlent un problème bloquant.
+- ⏸️ Tests contre la production et la NOAA suspendus depuis le 2026-12-21 : demander l'accord avant de reprendre.
