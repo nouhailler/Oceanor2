@@ -5,6 +5,24 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [3.2.0] — 2026-12-22
+
+### Questionnaire d'accueil et profils d'affichage
+Ajouté à la demande de l'utilisateur. Aucune source, donnée ni calcul n'est ajouté ou modifié : les profils masquent ou réaffichent des parties existantes.
+
+#### Ajouté
+- **Questionnaire d'accueil** au premier lancement : activité, connaissance du domaine, vocabulaire connu, attentes, ce que la personne veut améliorer, ce qui lui serait utile ou inutile. Il propose un profil, l'explique, et permet d'en choisir un autre ou de tout afficher. Il peut être passé ou refait.
+- **5 profils** : Découverte, En mer, Enseignement, Passionné, Complet. Le profil proposé est ajusté aux réponses (attentes et parties jugées utiles réaffichées, parties jugées inutiles masquées).
+- **Réglages** (icône d'engrenage, `#/reglages`) : changer de profil, afficher ou masquer chacune des 14 parties, « Tout afficher ».
+- Lien vers un onglet masqué : message avec « Ouvrir cette fois » ou « Réafficher l'onglet ».
+- Historique de Ma côte masqué : il n'est plus demandé au serveur.
+- Tests : `tests/profiles.test.ts` (16 tests) et 12 contrôles du parcours d'accueil et des réglages dans `tests/e2e/smoke.cjs`.
+
+#### Confidentialité
+- Réponses et profil enregistrés dans le navigateur uniquement (`localStorage`, clé `oceanor-profile`). Rien n'est envoyé.
+
+---
+
 ## [Non versionné] — 2026-12-21 · clôture v3.1 avec réserves
 
 #### Documentation

@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type ViewId = 'overview' | 'explorer' | 'climate' | 'point' | 'enso' | 'heat' | 'learn';
+export type ViewId = 'overview' | 'explorer' | 'climate' | 'point' | 'enso' | 'heat' | 'learn' | 'settings';
 
-export const VIEWS: { id: ViewId; path: string; label: string }[] = [
+/** `nav: false` : vue hors des onglets (ouverte depuis l'en-tête). */
+export const VIEWS: { id: ViewId; path: string; label: string; nav?: false }[] = [
   { id: 'overview', path: '', label: "Aujourd'hui" },
   { id: 'explorer', path: 'explorer', label: 'Explorer' },
   { id: 'climate', path: 'climat', label: 'Années' },
   { id: 'point', path: 'cote', label: 'Ma côte' },
   { id: 'enso', path: 'enso', label: 'El Niño' },
   { id: 'heat', path: 'chaleur', label: 'Chaleur' },
-  { id: 'learn', path: 'apprendre', label: 'Comprendre' }
+  { id: 'learn', path: 'apprendre', label: 'Comprendre' },
+  { id: 'settings', path: 'reglages', label: 'Réglages', nav: false }
 ];
 
 export interface Route {

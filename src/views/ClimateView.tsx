@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi';
 import { annualSummaries, seriesByYear, linearTrend, anomColor, round } from '../lib/analysis';
 import { fmt, fmtSigned } from '../lib/format';
 import { ZONES, ZONE_ORDER } from '../services/zones';
+import { useProfile } from '../hooks/useProfile';
 import { Card, CardHeader, Stat, Segmented, Skeleton, ErrorState, SourceTag, SectionTitle } from '../components/ui';
 import { LineChart, ChartSeries } from '../components/charts/LineChart';
 import { BarChart, Stripes } from '../components/charts/BarChart';
@@ -17,6 +18,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
   const zoneId = ZONES[params.get('zone') ?? ''] ? (params.get('zone') as string) : 'global';
   const zone = ZONES[zoneId];
   const [metric, setMetric] = useState<'anom' | 'sst'>('anom');
+  const { show } = useProfile();
   const state = useApi<ZoneSeriesResponse>(`/api/data?zoneId=${zoneId}&timeRange=all`);
   const data = state.data?.data ?? [];
 
@@ -160,13 +162,16 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
             </div>
           </Card>
 
+          {show('climate.stripes') && (
           <Card>
             <CardHeader title="Bandes du réchauffement" subtitle="Une bande par année, colorée selon son anomalie moyenne. L'année en cours (incomplète) est incluse à droite." />
             <div className="p-5 sm:p-6">
               <Stripes items={years.map((y) => ({ key: y.year, color: anomColor(y.meanAnom * 2), label: `${y.year} : ${fmtSigned(y.meanAnom, 2)} °C${y.complete ? '' : ' (en cours)'}` }))} />
             </div>
           </Card>
+          )}
 
+          {show('climate.annual') && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader title="Anomalie moyenne annuelle" subtitle="Estimée à partir d'un relevé quotidien tous les 30 jours (≈ 12 par an) : moyenne d'échantillons, pas moyenne de tous les jours." />
@@ -202,6 +207,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
               </ol>
             </Card>
           </div>
+          )}
         </>
       )}
     </div>

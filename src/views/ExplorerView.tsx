@@ -9,6 +9,7 @@ import { Card, CardHeader, Stat, Segmented, Skeleton, ErrorState, SourceTag, Bad
 import { LineChart, ChartSeries } from '../components/charts/LineChart';
 import { useZoneRanking } from './OverviewView';
 import type { ViewId } from '../lib/router';
+import { useProfile } from '../hooks/useProfile';
 
 const RANGE_IDS = ['30days', '1year', '5years', '10years', 'all'] as const;
 type RangeId = (typeof RANGE_IDS)[number];
@@ -28,6 +29,8 @@ export function ExplorerView({
   const [view, setView] = useState<'sst' | 'anom'>('sst');
   const [threshold, setThreshold] = useState('1');
   const [copied, setCopied] = useState(false);
+  const { show } = useProfile();
+  const showEpisodes = show('explorer.episodes');
 
   const set = (z: string, r: string) => navigate('explorer', { zone: z, range: r }, { replace: true, scroll: false });
   const state = useApi<ZoneSeriesResponse>(`/api/data?zoneId=${zoneId}&timeRange=${rangeId}`);
@@ -49,8 +52,8 @@ export function ExplorerView({
   }, [data, view]);
 
   const highlights = useMemo(
-    () => episodes.map((e) => ({ from: Date.parse(`${e.start}T00:00:00Z`), to: Date.parse(`${e.end}T23:59:59Z`), color: 'var(--warm-soft)' })),
-    [episodes]
+    () => (!showEpisodes ? [] : episodes).map((e) => ({ from: Date.parse(`${e.start}T00:00:00Z`), to: Date.parse(`${e.end}T23:59:59Z`), color: 'var(--warm-soft)' })),
+    [episodes, showEpisodes]
   );
 
   const exportCsv = () => {
@@ -115,9 +118,11 @@ export function ExplorerView({
           <button className="btn btn-ghost !px-3 !py-2 text-[13px]" onClick={share} title="Copier le lien">
             {copied ? <Check className="h-4 w-4 text-good" /> : <Link2 className="h-4 w-4" />} Partager
           </button>
-          <button className="btn btn-ghost !px-3 !py-2 text-[13px]" onClick={exportCsv} disabled={!data.length}>
-            <Download className="h-4 w-4" /> CSV
-          </button>
+          {show('explorer.export') && (
+            <button className="btn btn-ghost !px-3 !py-2 text-[13px]" onClick={exportCsv} disabled={!data.length}>
+              <Download className="h-4 w-4" /> CSV
+            </button>
+          )}
         </div>
       </div>
 
@@ -211,6 +216,7 @@ export function ExplorerView({
           </Card>
 
           <div className="grid gap-6 lg:grid-cols-5">
+            {showEpisodes && (
             <Card className="lg:col-span-3">
               <CardHeader
                 icon={<Flame className="h-4 w-4" />}
@@ -254,8 +260,9 @@ export function ExplorerView({
                 )}
               </div>
             </Card>
+            )}
 
-            <Card className="lg:col-span-2">
+            <Card className={showEpisodes ? 'lg:col-span-2' : 'lg:col-span-5'}>
               <CardHeader icon={<Info className="h-4 w-4" />} title="Ce que disent les chiffres" />
               <div className="space-y-3 px-5 pb-5 pt-3 text-sm leading-relaxed text-ink-2 sm:px-6">
                 {insights.length ? insights.map((t, i) => <p key={i}>{t}</p>) : <Skeleton className="h-24" />}

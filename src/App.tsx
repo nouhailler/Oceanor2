@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import React, { useEffect, useState } from 'react';
-import { Moon, Sun, Globe2, LineChart as LineIcon, CalendarRange, MapPin, Waves, Flame, BookOpen, WifiOff, Download } from 'lucide-react';
+import { Moon, Sun, Globe2, LineChart as LineIcon, CalendarRange, MapPin, Waves, Flame, BookOpen, WifiOff, Download, Settings, EyeOff, Eye } from 'lucide-react';
 import { useTheme } from './hooks/useTheme';
 import { useApi } from './hooks/useApi';
 import { useAppUpdater } from './hooks/useAppUpdater';
@@ -17,6 +17,11 @@ import { EnsoView } from './views/EnsoView';
 import { HeatView } from './views/HeatView';
 import { LearnView } from './views/LearnView';
 import { UpdateNotificationToast } from './components/UpdateNotificationToast';
+import { SettingsView } from './views/SettingsView';
+import { Onboarding } from './components/Onboarding';
+import { Card } from './components/ui';
+import { ProfileProvider, useProfile } from './hooks/useProfile';
+import { profileById, setHidden, type FeatureId } from './lib/profiles';
 
 const ICONS: Record<ViewId, React.ReactNode> = {
   overview: <Globe2 className="h-4 w-4" />,
@@ -25,12 +30,39 @@ const ICONS: Record<ViewId, React.ReactNode> = {
   point: <MapPin className="h-4 w-4" />,
   enso: <Waves className="h-4 w-4" />,
   heat: <Flame className="h-4 w-4" />,
-  learn: <BookOpen className="h-4 w-4" />
+  learn: <BookOpen className="h-4 w-4" />,
+  settings: <Settings className="h-4 w-4" />
+};
+
+/** Onglet → élément du profil qui peut le masquer (Aujourd'hui et Réglages sont toujours affichés). */
+const VIEW_FEATURE: Partial<Record<ViewId, FeatureId>> = {
+  explorer: 'view.explorer',
+  climate: 'view.climate',
+  point: 'view.point',
+  enso: 'view.enso',
+  heat: 'view.heat',
+  learn: 'view.learn'
 };
 
 export default function App() {
+  return (
+    <ProfileProvider>
+      <Shell />
+    </ProfileProvider>
+  );
+}
+
+function Shell() {
   const { isDark, toggleTheme } = useTheme();
   const { route, navigate } = useRoute();
+  const profile = useProfile();
+  const [onboarding, setOnboarding] = useState(false);
+  // Onglets masqués ouverts quand même (lien partagé, clic depuis la carte) pendant cette session.
+  const [revealed, setRevealed] = useState<ViewId[]>([]);
+  const showOnboarding = profile.firstRun || onboarding;
+  const navViews = VIEWS.filter((v) => v.nav !== false && (!VIEW_FEATURE[v.id] || profile.show(VIEW_FEATURE[v.id]!)));
+  const viewFeature = VIEW_FEATURE[route.view];
+  const viewHidden = !!viewFeature && !profile.show(viewFeature) && !revealed.includes(route.view);
   const mapState = useApi<MapResponse>('/api/map');
   const updater = useAppUpdater();
   const [offline, setOffline] = useState(() => !navigator.onLine);
@@ -66,7 +98,29 @@ export default function App() {
   }, [route.view]);
 
   const view = (() => {
+    if (viewHidden) {
+      const label = VIEWS.find((v) => v.id === route.view)?.label;
+      return (
+        <Card className="mx-auto max-w-xl p-6 text-center sm:p-8">
+          <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-accent-soft text-accent">
+            <EyeOff className="h-5 w-5" />
+          </div>
+          <h2 className="mt-4 text-lg font-semibold text-ink">L'onglet « {label} » est masqué</h2>
+          <p className="mt-2 text-sm text-ink-3">Votre profil « {profileById(profile.state.profile).label} » le masque. Vous pouvez l'ouvrir pour cette fois ou le réafficher durablement.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button className="btn btn-ghost" onClick={() => setRevealed([...revealed, route.view])}>
+              <Eye className="h-4 w-4" /> Ouvrir cette fois
+            </button>
+            <button className="btn btn-primary" onClick={() => profile.save(setHidden(profile.state, viewFeature!, false))}>
+              Réafficher l'onglet
+            </button>
+          </div>
+        </Card>
+      );
+    }
     switch (route.view) {
+      case 'settings':
+        return <SettingsView onRestartOnboarding={() => setOnboarding(true)} />;
       case 'explorer':
         return <ExplorerView params={route.params} navigate={navigate} mapState={mapState} />;
       case 'climate':
@@ -96,7 +150,7 @@ export default function App() {
           </button>
 
           <nav className="no-scrollbar ml-4 hidden flex-1 items-center gap-1 overflow-x-auto md:flex">
-            {VIEWS.map((v) => (
+            {navViews.map((v) => (
               <button
                 key={v.id}
                 onClick={() => navigate(v.id)}
@@ -128,6 +182,14 @@ export default function App() {
                 <Download className="h-4 w-4" /> Installer
               </button>
             )}
+            <button
+              onClick={() => navigate('settings')}
+              className={`grid h-9 w-9 place-items-center rounded-xl border border-line text-ink-2 hover:text-ink ${route.view === 'settings' ? 'bg-surface-2 text-ink' : 'bg-surface'}`}
+              aria-label="Réglages et profil"
+              title="Réglages et profil"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
             <button onClick={toggleTheme} className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-surface text-ink-2 hover:text-ink" aria-label="Changer de thème">
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -148,7 +210,7 @@ export default function App() {
 
       {/* Navigation mobile */}
       <nav className="fixed inset-x-3 bottom-3 z-40 flex justify-between rounded-2xl border border-line bg-surface/90 p-1.5 shadow-2xl backdrop-blur-xl md:hidden">
-        {VIEWS.map((v) => (
+        {navViews.map((v) => (
           <button
             key={v.id}
             onClick={() => navigate(v.id)}
@@ -159,6 +221,18 @@ export default function App() {
           </button>
         ))}
       </nav>
+
+      {showOnboarding && (
+        <Onboarding
+          closable={!profile.firstRun}
+          onClose={() => setOnboarding(false)}
+          onDone={(s) => {
+            profile.save(s);
+            setOnboarding(false);
+            setRevealed([]);
+          }}
+        />
+      )}
 
       <UpdateNotificationToast isOpen={updater.updateAvailable} remoteInfo={updater.remoteInfo} onApply={updater.applyUpdate} onDismiss={updater.dismissNotification} />
     </div>

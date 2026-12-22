@@ -9,6 +9,7 @@ import { ZONES, ZONE_ORDER } from '../services/zones';
 import { Card, CardHeader, Stat, Segmented, Skeleton, ErrorState, SourceTag, AnomalyLegend, Badge } from '../components/ui';
 import { WorldMap, MapBox } from '../components/WorldMap';
 import type { ViewId } from '../lib/router';
+import { useProfile } from '../hooks/useProfile';
 
 export const ZONE_BOXES: MapBox[] = ZONE_ORDER.filter((id) => id !== 'global').map((id) => ({
   id,
@@ -28,6 +29,7 @@ export function useZoneRanking(map: MapResponse | null) {
 
 export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapResponse>; navigate: (v: ViewId, p?: Record<string, string | number>) => void }) {
   const [mode, setMode] = useState<'anom' | 'sst'>('anom');
+  const { show } = useProfile();
   const map = mapState.data;
   const stats = useMemo(() => (map ? computeGridStats(map) : null), [map]);
   const ranking = useZoneRanking(map);
@@ -154,6 +156,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
 
       <div className="grid gap-6 lg:grid-cols-5">
         {/* RANKING */}
+        {show('overview.ranking') && (
         <Card className="lg:col-span-3">
           <CardHeader title="Classement des bassins" subtitle="Anomalie moyenne du dernier jour de la carte (grille 2°, flux le plus récent). Peut différer légèrement des séries de l'onglet Explorer (flux définitif, autre date et autre maille)." />
           <div className="space-y-1 p-3 sm:p-4">
@@ -192,9 +195,11 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
               : !mapState.error && [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10" />)}
           </div>
         </Card>
+        )}
 
-        <div className="space-y-6 lg:col-span-2">
+        <div className={`space-y-6 ${show('overview.ranking') ? 'lg:col-span-2' : 'lg:col-span-5 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0'}`}>
           {/* ENSO */}
+          {show('overview.enso') && (
           <Card className="cursor-pointer transition-transform hover:-translate-y-0.5" onClick={() => navigate('enso')}>
             <CardHeader title="Pacifique équatorial — ENSO" subtitle="Indice ONI officiel (NOAA CPC)" right={<ArrowUpRight className="h-4 w-4 text-ink-3" />} />
             <div className="px-5 pb-5 sm:px-6">
@@ -219,8 +224,10 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
               )}
             </div>
           </Card>
+          )}
 
           {/* EXTREMES */}
+          {show('overview.extremes') && (
           <Card>
             <CardHeader title="Extrêmes du jour" />
             <div className="divide-y divide-line px-5 pb-2 sm:px-6">
@@ -256,7 +263,9 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
               )}
             </div>
           </Card>
+          )}
 
+          {show('view.point') && (
           <button onClick={() => navigate('point')} className="card flex w-full items-center gap-4 p-5 text-left transition-transform hover:-translate-y-0.5">
             <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white">
               <MapPin className="h-5 w-5" />
@@ -267,6 +276,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
             </div>
             <ArrowUpRight className="h-4 w-4 text-ink-3" />
           </button>
+          )}
         </div>
       </div>
     </div>
