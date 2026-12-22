@@ -7,7 +7,10 @@ const results = [];
 const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? ' — ' + extra : ''}`); };
 (async () => {
   const b = await chromium.launch();
+  // Parcours existants : profil « Complet » déjà choisi (le questionnaire d'accueil est testé plus bas).
+  const seed = () => { if (!localStorage.getItem('oceanor-profile')) localStorage.setItem('oceanor-profile', JSON.stringify({ profile: 'complet', hidden: [] })); };
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  await ctx.addInitScript(seed);
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -77,6 +80,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
   {
     const { devices } = require('playwright');
     const mctx = await b.newContext({ ...devices['iPhone 13'] });
+    await mctx.addInitScript(seed);
     const mp = await mctx.newPage();
     await mp.route('**/api/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }));
     for (const [hash, label] of [['#/climat', 'Années'], ['#/cote?lat=43.2&lon=5.25', 'Ma côte']]) {
@@ -87,6 +91,62 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
       ok(`Mobile ${label} : largeur de page = écran (390 px)`, w.iw === 390 && w.sw <= 391, `${w.iw}/${w.sw} px`);
     }
     await mctx.close();
+  }
+
+  // Questionnaire d'accueil et profils : premier lancement sur un navigateur vierge.
+  {
+    const octx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    const op = await octx.newPage();
+    op.on('pageerror', (e) => errors.push(e.message));
+    const calls = [];
+    await op.route('**/api/**', (r) => { calls.push(r.request().url()); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }); });
+    await op.goto('http://localhost:3000/');
+    await op.waitForSelector('[role=dialog] >> text=Une application à votre mesure', { timeout: 15000 });
+    ok('Accueil : questionnaire au premier lancement', true);
+    await op.click('button:has-text("Commencer")');
+    await op.click('[role=radio]:has-text("Simple curiosité")'); await op.click('button:has-text("Continuer")');
+    await op.click('[role=radio]:has-text("Je débute")'); await op.click('button:has-text("Continuer")');
+    await op.click('button:has-text("Continuer")'); // aucun terme connu
+    await op.click('[role=checkbox]:has-text("près de chez moi")'); await op.click('button:has-text("Continuer")');
+    await op.click('[role=radio]:has-text("Mes connaissances")'); await op.click('button:has-text("Continuer")');
+    await op.click('[role=radiogroup][aria-label="Les épisodes de chaleur prolongée"] >> text=Utile');
+    await op.click('button:has-text("Voir mon profil")');
+    const res = await op.textContent('[role=dialog]');
+    ok('Accueil : débutant curieux → profil Découverte', res.includes('Découverte') && res.includes('Réaffiché car jugé utile'), res.match(/Masqué avec ce profil[^·]*/)?.[0]);
+    await op.click('button:has-text("Adopter ce profil")');
+    await op.waitForSelector('[role=dialog]', { state: 'detached' });
+    const navText = await op.textContent('header nav');
+    ok('Profil Découverte : onglets El Niño et Chaleur masqués', !navText.includes('El Niño') && !navText.includes('Chaleur') && navText.includes('Ma côte'), navText.replace(/\s+/g, ' '));
+    ok('Profil Découverte : Explorer réaffiché (épisodes jugés utiles)', navText.includes('Explorer'));
+    await op.reload(); await op.waitForSelector('canvas');
+    ok('Profil conservé après rechargement, sans questionnaire', (await op.locator('[role=dialog]').count()) === 0 && !(await op.textContent('header nav')).includes('Chaleur'));
+    await op.evaluate(() => { location.hash = '#/chaleur'; });
+    await op.waitForSelector('text=est masqué');
+    ok('Lien vers un onglet masqué : message et choix', (await op.textContent('main')).includes('Ouvrir cette fois'));
+    await op.click('button:has-text("Ouvrir cette fois")');
+    await op.waitForSelector('text=Puissance moyenne');
+    ok('Onglet masqué ouvert pour cette fois', true);
+    await op.click('button[aria-label="Réglages et profil"]');
+    await op.waitForSelector('text=Profil actuel');
+    await op.click('[role=radio]:has-text("En mer")');
+    await op.waitForTimeout(300);
+    ok('Réglages : profil En mer appliqué', !(await op.textContent('header nav')).includes('Années'));
+    await op.click('[role=switch][aria-label="Masquer : Historique depuis 1982"]');
+    calls.length = 0;
+    await op.evaluate(() => { location.hash = '#/cote?lat=43.2&lon=5.25'; });
+    await op.waitForSelector("text=Eau aujourd'hui");
+    await op.waitForTimeout(800);
+    ok('Historique masqué : non affiché et non demandé', !(await op.textContent('main')).includes('Maximum à cette date') && !calls.some((u) => u.includes('part=history')), `${calls.length} appel(s)`);
+    await op.click('button[aria-label="Réglages et profil"]');
+    await op.click('button:has-text("Tout afficher")');
+    await op.waitForTimeout(300);
+    const all = await op.textContent('header nav');
+    ok('Réglages : « Tout afficher » rétablit tous les onglets', ['Explorer', 'Années', 'Ma côte', 'El Niño', 'Chaleur', 'Comprendre'].every((t) => all.includes(t)));
+    await op.click('button:has-text("Refaire le questionnaire")');
+    await op.waitForSelector('[role=dialog]');
+    await op.click('[role=dialog] >> button:has-text("Annuler")');
+    ok('Réglages : questionnaire relançable et annulable', (await op.locator('[role=dialog]').count()) === 0);
+    await octx.close();
   }
 
   const unexpected = errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|net::/.test(e));

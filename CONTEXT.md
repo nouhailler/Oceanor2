@@ -1,6 +1,6 @@
-# CONTEXT — Référence scientifique et technique d'Oceanor (v3.1)
+# CONTEXT — Référence scientifique et technique d'Oceanor (v3.2)
 
-Ce document décrit l'état **réel** du code à la version 3.1.0. Les méthodes sont détaillées dans [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](docs/METHODOLOGIE_SCIENTIFIQUE.md) ; l'audit et ses preuves dans [`reports/audit-v3.1/`](reports/audit-v3.1/). Les composants des versions 2.x (menu hamburger, visite guidée, modales, graphique Canvas, générateur climatologique de secours) **n'existent plus** depuis la v3.0.
+Ce document décrit l'état **réel** du code à la version 3.2.0 (v3.1.0 + questionnaire d'accueil et profils d'affichage). Les méthodes sont détaillées dans [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](docs/METHODOLOGIE_SCIENTIFIQUE.md) ; l'audit et ses preuves dans [`reports/audit-v3.1/`](reports/audit-v3.1/). Les composants des versions 2.x (menu hamburger, visite guidée, modales, graphique Canvas, générateur climatologique de secours) **n'existent plus** depuis la v3.0.
 
 ## 1. Mission
 
@@ -35,6 +35,7 @@ Longitudes en degrés Est (0–360), identiques dans `src/services/zones.ts` et 
 - **API** : `server/oceanApi.ts`, unique, servie par `functions/api/[[route]].ts` (Cloudflare Pages Functions, cache edge) et par le middleware de `vite.config.ts` (développement). Routes : `/api/data`, `/api/map`, `/api/point` (série récente) et `/api/point?part=history` (historique depuis 1982 au pas de 30 jours), `/api/enso`, `/api/ohc`, `/api/health`.
 - **Calculs** : `src/lib/analysis.ts` (fonctions pures testées).
 - **Réseau client** : `src/services/api.ts` (timeout 50 s, 100 s pour l'historique de Ma côte, copie locale `localStorage` utilisée seulement en cas d'échec), `src/hooks/useApi.ts` (rechargement au retour du réseau).
+- **Profils** : `src/lib/profiles.ts` (logique pure testée : catalogue des 14 parties masquables, 5 profils, recommandation à partir des réponses), `src/hooks/useProfile.tsx` (état partagé, `localStorage` clé `oceanor-profile`), `src/components/Onboarding.tsx` (questionnaire au premier lancement), `src/views/SettingsView.tsx` (route `#/reglages`). Les vues appellent `useProfile().show(id)` pour masquer une partie. La carte et les indicateurs du jour, et les réglages, ne sont jamais masqués.
 - **PWA** : `public/sw.js` met en cache la coquille de l'application ; **les réponses `/api` ne sont pas mises en cache par le Service Worker** (v3.1).
 
 ## 5. ERDDAP
@@ -54,6 +55,8 @@ Le périmètre fonctionnel est **gelé** à la v3.1.0 : 7 onglets, 8 régions, 5
 4. corrections de documentation et d'accessibilité sans changement de comportement.
 
 Toute nouvelle source, région, vue ou indicateur relève d'une version majeure ultérieure, après revue.
+
+**Exception décidée par l'utilisateur (v3.2.0, 2026-12-22)** : questionnaire d'accueil, profils d'affichage et page Réglages. Ils ne font que masquer ou réafficher des parties existantes : aucune source, région, donnée ni calcul n'est ajouté ou modifié.
 
 ## 7. Maintenance
 
@@ -81,6 +84,10 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 - PROD-05 : trajet Cloudflare → NOAA instable (522, délais dépassés). Externe ; non corrigeable sans ajouter un relais, ce qui est interdit.
 - PROD-06 : `/api/health` ne vérifie pas les sources NOAA.
 - PROD-07 : « à l'instant » affiché pour une réponse servie par un cache HTTP. La date de la mesure reste exacte.
+
+### Profils (v3.2) — à valider
+- Faire relire le questionnaire et la composition des 5 profils par des utilisateurs réels ; ajuster `PROFILES` et `baseProfile` dans `src/lib/profiles.ts` si besoin.
+- Les profils ne corrigent pas PROD-04 : tant que l'historique de Ma côte est affiché, `/api/point?part=history` est appelé.
 
 ### Vérifications à refaire après toute correction
 `npm run lint && npm test && npm run build`, `node tests/e2e/smoke.cjs`, puis mesures **en production** sur des points non encore en cache. Un test local ne prouve pas le fonctionnement en production.

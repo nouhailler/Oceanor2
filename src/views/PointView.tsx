@@ -5,6 +5,7 @@ import { useApi, ApiState } from '../hooks/useApi';
 import { annualSummaries, linearTrend, sameDateAcrossYears, anomColor, round, computeSeriesMetrics } from '../lib/analysis';
 import { fmt, fmtSigned, fmtDate, fmtShortDate, fmtCoord } from '../lib/format';
 import { PLACES, Place } from '../data/places';
+import { useProfile } from '../hooks/useProfile';
 import { Card, CardHeader, Stat, Skeleton, ErrorState, SourceTag, SectionTitle } from '../components/ui';
 import { LineChart } from '../components/charts/LineChart';
 import { BarChart, Stripes } from '../components/charts/BarChart';
@@ -37,7 +38,10 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
   const state = useApi<PointResponse>(pointQuery);
   // Historique depuis 1982 : appel séparé (limite de connexions simultanées de Cloudflare), délai de 100 s
   // car il se charge en arrière-plan une fois la série récente affichée (serveur : 90 s par tranche)
-  const histState = useApi<PointHistoryResponse>(pointQuery ? `${pointQuery}&part=history` : null, 100_000);
+  // Masqué par le profil : l'historique n'est pas demandé du tout.
+  const { show } = useProfile();
+  const withHistory = show('point.history');
+  const histState = useApi<PointHistoryResponse>(pointQuery && withHistory ? `${pointQuery}&part=history` : null, 100_000);
   const name = valid ? placeName(lat!, lon!) : null;
 
   useEffect(() => {
@@ -124,7 +128,7 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
         </Card>
       </div>
 
-      {valid && <PointDetails state={state} histState={histState} />}
+      {valid && <PointDetails state={state} histState={histState} withHistory={withHistory} />}
     </div>
   );
 }
@@ -139,7 +143,7 @@ function PlaceRow({ name, region, active, onClick }: { name: string; region: str
   );
 }
 
-function PointDetails({ state, histState }: { state: ApiState<PointResponse>; histState: ApiState<PointHistoryResponse> }) {
+function PointDetails({ state, histState, withHistory }: { state: ApiState<PointResponse>; histState: ApiState<PointHistoryResponse>; withHistory: boolean }) {
   const d = state.data;
   const h = histState.data;
   const recentM = useMemo(() => (d ? computeSeriesMetrics(d.recent) : null), [d]);
@@ -173,7 +177,7 @@ function PointDetails({ state, histState }: { state: ApiState<PointResponse>; hi
 
   return (
     <div className="space-y-6">
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+      <section className={`grid grid-cols-2 gap-3 sm:gap-4 ${withHistory ? 'lg:grid-cols-4' : ''}`}>
         <Stat big label="Eau aujourd'hui" value={fmt(last.sst, 1)} unit="°C" tone="accent" icon={<Thermometer className="h-4 w-4" />} hint={`Relevé du ${fmtDate(last.date)}`} />
         <Stat
           label="Écart à la normale"
@@ -183,6 +187,8 @@ function PointDetails({ state, histState }: { state: ApiState<PointResponse>; hi
           icon={<Activity className="h-4 w-4" />}
           hint={recentM.normal !== null ? `Normale de saison : ${fmt(recentM.normal, 1)} °C` : undefined}
         />
+        {withHistory && (
+        <>
         <Stat
           label="Maximum à cette date"
           value={record ? fmt(record.sst, 1) : '—'}
@@ -198,6 +204,8 @@ function PointDetails({ state, histState }: { state: ApiState<PointResponse>; hi
           icon={<TrendingUp className="h-4 w-4" />}
           hint={histHint ?? `Maille ${fmtCoord(d.cell.lat, d.cell.lon)}`}
         />
+        </>
+        )}
       </section>
 
       <Card>
@@ -217,6 +225,7 @@ function PointDetails({ state, histState }: { state: ApiState<PointResponse>; hi
         </div>
       </Card>
 
+      {withHistory && (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title={`Le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}, chaque année`} subtitle="Relevé le plus proche de cette date (±15 j) chaque année depuis 1982" />
@@ -253,6 +262,7 @@ function PointDetails({ state, histState }: { state: ApiState<PointResponse>; hi
           </div>
         </Card>
       </div>
+      )}
     </div>
   );
 }
