@@ -21,6 +21,11 @@ Ajouté à la demande de l'utilisateur. Aucune source, donnée ni calcul n'est a
 #### Confidentialité
 - Réponses et profil enregistrés dans le navigateur uniquement (`localStorage`, clé `oceanor-profile`). Rien n'est envoyé.
 
+#### Livraison
+- PR #11, fusionnée sur `main` (`06ca474`), CI verte.
+- Vérifié en local : lint, 85 tests, build, 30 contrôles navigateur (API simulée), rendu ordinateur et mobile.
+- **Non vérifié en production** à ce jour.
+
 ---
 
 ## [Non versionné] — 2026-12-21 · clôture v3.1 avec réserves
