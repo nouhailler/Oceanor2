@@ -66,7 +66,7 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 
 ## 8. Reste à faire
 
-État au **2026-12-21** : v3.1 clôturée **avec réserves** (`main` @ `3e1fab0`, déployé). Détail : [`reports/final-validation-v3.1/`](reports/final-validation-v3.1/), notamment `04_ANOMALIES_RESTANTES.md` et `06_MA_COTE_PROD04.md`. Les tests contre la production et la NOAA ont été arrêtés à 21:43 UTC à la demande de l'utilisateur.
+État au **2026-12-22** : **v3.2.0** fusionnée sur `main` (`06ca474`, PR #11, CI verte), déploiement en production non vérifié. La v3.1 reste clôturée **avec réserves** (documentation de clôture : `3e1fab0`). Détail : [`reports/final-validation-v3.1/`](reports/final-validation-v3.1/), notamment `04_ANOMALIES_RESTANTES.md` et `06_MA_COTE_PROD04.md`. Les tests contre la production et la NOAA ont été arrêtés à 21:43 UTC à la demande de l'utilisateur.
 
 ### Priorité 1 — Ma côte, premier chargement (PROD-04, réserve majeure)
 - **Constat** : sur les points pas encore en cache, 6 appels réussis sur 11 à 21:36 UTC, puis 0 sur 5 à 21:42 UTC. Au même moment, ERDDAP répondait en 0,4–0,7 s depuis l'environnement de test, et `/api/data` et `/api/map` répondaient en production.
@@ -86,6 +86,7 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 - PROD-07 : « à l'instant » affiché pour une réponse servie par un cache HTTP. La date de la mesure reste exacte.
 
 ### Profils (v3.2) — à valider
+- Vérifier la v3.2.0 **en production** : questionnaire à la première visite (navigation privée), choix d'un profil, onglets masqués, Réglages et « Tout afficher », sur ordinateur et mobile. Seuls des tests locaux avec API simulée ont été faits.
 - Faire relire le questionnaire et la composition des 5 profils par des utilisateurs réels ; ajuster `PROFILES` et `baseProfile` dans `src/lib/profiles.ts` si besoin.
 - Les profils ne corrigent pas PROD-04 : tant que l'historique de Ma côte est affiché, `/api/point?part=history` est appelé.
 

@@ -97,9 +97,9 @@ node tests/e2e/smoke.cjs
 
 Node.js 22 (Vite 8 exige `^20.19 || >=22.12`). La CI GitHub Actions (`.github/workflows/deploy.yml`) exécute lint, tests et build à chaque push et pull request.
 
-## État actuel (2026-12-21)
+## État actuel (2026-12-22)
 
-v3.2 (profils d'affichage) sur la base de la v3.1 **clôturée avec réserves** : `main` est déployé sur https://oceanor2.pages.dev, CI verte. Rapports de validation en production : [reports/final-validation-v3.1/](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md).
+**v3.2.0** (questionnaire d'accueil et profils d'affichage) fusionnée sur `main` (PR #11, CI verte), sur la base de la v3.1 **clôturée avec réserves**. Le déploiement de la v3.2.0 sur https://oceanor2.pages.dev n'a pas encore été vérifié en production. Rapports de validation en production : [reports/final-validation-v3.1/](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md).
 
 Limite connue principale : dans **Ma côte**, le premier chargement d'un point pas encore en cache échoue encore souvent en production (trajet Cloudflare → NOAA lent ou en erreur 503). Les données affichées sont toujours réelles ; en cas d'échec, un message d'erreur et un bouton « Réessayer » s'affichent. Ce qu'il reste à faire est listé dans [CONTEXT.md](./CONTEXT.md#8-reste-à-faire).
 
