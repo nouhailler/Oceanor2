@@ -5,6 +5,25 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-22 · documentation complète du projet
+
+Documentation seule, aucun changement de code ni de comportement.
+
+#### Documentation
+- 📘 `README.md` réécrit : badges, icônes, sommaire, tableau des onglets, questionnaire et profils, sources de données, état actuel, architecture, routes API, développement, tests (85 unitaires, 30 contrôles navigateur), déploiement, gel fonctionnel, index de la documentation.
+- 🧭 `CONTEXT.md` complété :
+  - § 6 *Profils d'affichage* : fichiers, 14 parties masquables, 5 profils, règles de recommandation, format de stockage ;
+  - § 8 *Maintenance* : ajout d'une partie masquable, fichiers de version, fusion des PR, environnement cloud ;
+  - § 9 *Historique* : du prototype à la v3.2.0, PR #1 à #12 avec leurs commits, mesures et leçons retenues ;
+  - § 10 *Feuille de route* : vérification de la v3.2.0 en production, diagnostic de Ma côte (PROD-04), corrections de documentation, suites des profils (accessibilité du questionnaire), qualité et CI, limites assumées ;
+  - § 11 *Règles de travail* fixées par l'utilisateur.
+
+#### Relevé pendant la mise à jour (non corrigé)
+- `reports/audit-v3.1/LIMITES_CONNues.md`, limite 16 : décrit encore un maximum sur un relevé tous les 5 jours (désormais ±15 jours, pas de 30 jours).
+- Questionnaire d'accueil : pas de piège du focus ni de fermeture par Échap.
+
+---
+
 ## [3.2.0] — 2026-12-22
 
 ### Questionnaire d'accueil et profils d'affichage
