@@ -1,10 +1,10 @@
 {
-  "version": "3.2.0",
-  "buildDate": "2026-12-22T15:00:00Z",
-  "releaseName": "Oceanor 3.2 — Questionnaire d'accueil et profils d'affichage",
+  "version": "3.2.1",
+  "buildDate": "2026-12-23T18:00:00Z",
+  "releaseName": "Oceanor 3.2.1 — Questionnaire accessible au clavier",
   "features": [
-    "Questionnaire d'accueil : un profil proposé selon vos connaissances, vos attentes et votre activité",
-    "5 profils (Découverte, En mer, Enseignement, Passionné, Complet) qui masquent les parties inutiles",
-    "Réglages : changer de profil, masquer ou réafficher chaque partie, tout afficher"
+    "Questionnaire d'accueil : le focus clavier reste dans la fenêtre (Tab et Maj+Tab)",
+    "Échap ferme le questionnaire (Annuler, ou Passer au premier lancement)",
+    "Le focus revient au bouton qui a ouvert le questionnaire"
   ]
 }

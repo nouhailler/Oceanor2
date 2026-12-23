@@ -103,6 +103,13 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
     await op.goto('http://localhost:3000/');
     await op.waitForSelector('[role=dialog] >> text=Une application à votre mesure', { timeout: 15000 });
     ok('Accueil : questionnaire au premier lancement', true);
+    // Fenêtre modale : 25 tabulations, avant puis arrière, ne doivent jamais sortir du questionnaire.
+    let escaped = 0;
+    for (const key of [...Array(25).fill('Tab'), ...Array(25).fill('Shift+Tab')]) {
+      await op.keyboard.press(key);
+      if (!(await op.evaluate(() => !!document.activeElement && !!document.activeElement.closest('[role=dialog]')))) escaped++;
+    }
+    ok('Accueil : le focus clavier reste dans le questionnaire (Tab, Maj+Tab)', escaped === 0, `${escaped} sortie(s) sur 50`);
     await op.click('button:has-text("Commencer")');
     await op.click('[role=radio]:has-text("Simple curiosité")'); await op.click('button:has-text("Continuer")');
     await op.click('[role=radio]:has-text("Je débute")'); await op.click('button:has-text("Continuer")');
@@ -146,7 +153,30 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
     await op.waitForSelector('[role=dialog]');
     await op.click('[role=dialog] >> button:has-text("Annuler")');
     ok('Réglages : questionnaire relançable et annulable', (await op.locator('[role=dialog]').count()) === 0);
+    await op.focus('button:has-text("Refaire le questionnaire")');
+    await op.keyboard.press('Enter');
+    await op.waitForSelector('[role=dialog]');
+    await op.keyboard.press('Escape');
+    await op.waitForSelector('[role=dialog]', { state: 'detached' });
+    const back = await op.evaluate(() => document.activeElement ? `${document.activeElement.tagName} ${document.activeElement.textContent.trim()}` : '');
+    ok('Réglages : Échap annule le questionnaire et rend le focus au bouton', back === 'BUTTON Refaire le questionnaire' && (await op.textContent('header nav')).includes('Chaleur'), back);
     await octx.close();
+  }
+
+  // Premier lancement : Échap fait comme « Passer » (tout afficher) et le questionnaire ne revient pas.
+  {
+    const ectx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    const ep = await ectx.newPage();
+    ep.on('pageerror', (e) => errors.push(e.message));
+    await ep.route('**/api/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }));
+    await ep.goto('http://localhost:3000/');
+    await ep.waitForSelector('[role=dialog]', { timeout: 15000 });
+    await ep.keyboard.press('Escape');
+    await ep.waitForSelector('[role=dialog]', { state: 'detached' });
+    const saved = await ep.evaluate(() => localStorage.getItem('oceanor-profile'));
+    await ep.reload(); await ep.waitForSelector('canvas');
+    ok('Accueil : Échap passe le questionnaire (profil Complet) sans le rouvrir', saved === JSON.stringify({ profile: 'complet', hidden: [] }) && (await ep.locator('[role=dialog]').count()) === 0, saved);
+    await ectx.close();
   }
 
   const unexpected = errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|net::/.test(e));

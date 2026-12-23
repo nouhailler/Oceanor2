@@ -7,7 +7,7 @@
 <p align="center"><strong>L'état de l'océan, aujourd'hui — à partir des seules données NOAA, interrogées en direct.</strong></p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-3.2.0-0ea5e9" />
+  <img alt="Version" src="https://img.shields.io/badge/version-3.2.1-0ea5e9" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" />
   <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
@@ -82,6 +82,7 @@
 
 - 🔧 Le profil proposé est **ajusté aux réponses** : une attente ou une partie jugée utile est réaffichée, une partie jugée inutile est masquée. L'écran final explique pourquoi.
 - ⏭️ Le questionnaire peut être **passé** (tout est alors affiché) et **refait** à tout moment.
+- ⌨️ Accessible au clavier : le focus reste dans la fenêtre (Tab, Maj+Tab), **Échap** la ferme (« Annuler », ou « Passer » au premier lancement) et le focus revient au bouton d'origine.
 - ⚙️ Dans **Réglages**, on change de profil, on masque ou réaffiche chacune des **14 parties**, ou on rétablit tout d'un clic (**« Tout afficher »**).
 - 🔗 Un lien vers un onglet masqué propose de l'**ouvrir une fois** ou de le **réafficher**.
 - 🧮 Masquer ne change **aucune donnée ni aucun calcul**. L'historique de Ma côte masqué n'est pas demandé au serveur.
@@ -109,11 +110,11 @@ Le statut (provisoire / définitif, en direct / copie locale) est affiché à c�
 
 ## 🚦 État actuel
 
-*Au 2026-12-22.*
+*Au 2026-12-23.*
 
 | | Élément | État |
 | :---: | --- | --- |
-| ✅ | **v3.2.0** (questionnaire d'accueil et profils) | fusionnée sur `main`, CI verte, testée en local |
+| ✅ | **v3.2.0** (questionnaire d'accueil et profils) et **v3.2.1** (questionnaire accessible au clavier) | fusionnées sur `main`, CI verte, testées en local |
 | ⏳ | v3.2.0 **en production** | **pas encore vérifiée** sur https://oceanor2.pages.dev |
 | ✅ | v3.1 (audit, validation, gel) | **clôturée avec réserves** — [rapport final](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md) |
 | ⚠️ | **Ma côte** en production | le **premier chargement** d'un point pas encore en cache échoue encore souvent (trajet Cloudflare → NOAA lent ou en erreur 503) — anomalie PROD-04 |
@@ -191,7 +192,7 @@ npm run lint && npm test && npm run build
 | `npm run lint` | TypeScript strict (`tsc --noEmit`) | ✅ |
 | `npm test` | **85 tests** `node:test` : analyse, serveur, audit v3.1, correctifs de production, hors ligne, profils | ✅ |
 | `npm run build` | build de production Vite | ✅ |
-| `node tests/e2e/smoke.cjs` | **30 contrôles** navigateur (Playwright, API **simulée**) dont mobile, hors ligne, questionnaire et Réglages | ❌ |
+| `node tests/e2e/smoke.cjs` | **33 contrôles** navigateur (Playwright, API **simulée**) dont mobile, hors ligne, questionnaire et Réglages | ❌ |
 
 Le parcours navigateur exige `npm run dev` en parallèle et Playwright installé (voir l'en-tête du script) :
 

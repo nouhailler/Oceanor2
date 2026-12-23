@@ -87,9 +87,47 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
     step === 'useful';
 
   const skip = () => onDone({ ...FULL_STATE });
+  // Échap fait comme le bouton du haut : « Annuler » quand le questionnaire est relancé, « Passer » au premier lancement.
+  const dismiss = closable ? onClose : skip;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const dismissRef = useRef(dismiss);
+  dismissRef.current = dismiss;
+
+  // Fenêtre modale : le focus clavier reste dans le questionnaire (Tab et Maj+Tab bouclent),
+  // Échap le ferme, et le focus revient à l'élément d'origine à la fermeture.
+  // Élément qui avait le focus à l'ouverture : lu au premier rendu, avant que le titre ne prenne le focus.
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        dismissRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const items = focusables(dialogRef.current);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = !!active && dialogRef.current.contains(active);
+      if (e.shiftKey && (!inside || active === first || active === titleRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!inside || active === last)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener && opener !== document.body && document.contains(opener)) opener.focus();
+    };
+  }, [opener]);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-bg/90 backdrop-blur-xl" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+    <div ref={dialogRef} className="fixed inset-0 z-50 overflow-y-auto bg-bg/90 backdrop-blur-xl" role="dialog" aria-modal="true" aria-labelledby="onb-title">
       <div className="mx-auto flex min-h-full max-w-2xl flex-col px-4 py-6 sm:py-12">
         <div className="mb-6 flex items-center gap-3">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-sky-400 via-cyan-500 to-indigo-500 text-white">
@@ -99,7 +137,7 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
             <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${(idx / (STEPS.length - 1)) * 100}%` }} />
           </div>
           {step !== 'result' && (
-            <button className="text-[13px] font-medium text-ink-3 hover:text-ink" onClick={closable ? onClose : skip}>
+            <button className="text-[13px] font-medium text-ink-3 hover:text-ink" onClick={dismiss} aria-keyshortcuts="Escape">
               {closable ? 'Annuler' : 'Passer'}
             </button>
           )}
@@ -331,4 +369,10 @@ function Result({
       </div>
     </div>
   );
+}
+
+/** Éléments atteignables au clavier dans la fenêtre, dans l'ordre du document. */
+function focusables(root: HTMLElement): HTMLElement[] {
+  const sel = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  return [...root.querySelectorAll<HTMLElement>(sel)].filter((el) => el.offsetParent !== null || el === document.activeElement);
 }
