@@ -31,6 +31,7 @@ Limites assumées et documentées à la date du gel. Aucune n'est masquée dans 
 
 15. Carte et séries régionales à des dates et jeux différents (NRT pour la carte, définitif pour les séries longues) ; affiché par l'étiquette de source.
 16. Ma côte : maille la plus proche recherchée dans ±2° par distance en degrés sans facteur cos(lat) ; maximum « à cette date » sur un échantillon tous les 5 jours.
+   *Mise à jour 2026-12-21 (PROD-04, PR #6 à #8) : l'historique est désormais au pas de 30 jours depuis 1982 ; le maximum « à cette date » retient, pour chaque année, le relevé le plus proche de la date à ±15 jours (fenêtre qui franchit le 1er janvier). Les années 1990 ont des jours manquants dans le jeu définitif : 40 à 43 années sur 45 sont couvertes. La recherche de maille est inchangée (±0,5° puis ±2°, distance en degrés sans facteur cos(lat)). Voir `docs/METHODOLOGIE_SCIENTIFIQUE.md` § 3.*
 17. Explorer : la dernière date d'une série au pas de N jours peut précéder le dernier jour publié de N−1 jours au plus.
 18. Requêtes simultanées identiques non dédupliquées côté serveur.
 19. Le parcours navigateur (`tests/e2e/smoke.cjs`) utilise une API **simulée** et n'est pas exécuté en CI.

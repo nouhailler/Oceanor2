@@ -29,7 +29,7 @@ Méthodes détaillées : [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](../../docs/METHOD
 | --- | --- |
 | Séries régionales | formule validée ; maille sous-échantillonnée (jusqu'à 12° pour Global/historique) : estimation, pas moyenne exhaustive |
 | Moyennes et classements annuels | ≈ 12 relevés quotidiens par an : erreur d'échantillonnage non quantifiée |
-| Maximum « à cette date » (Ma côte) | échantillon tous les 5 jours ±3 j |
+| Maximum « à cette date » (Ma côte) | échantillon tous les 5 jours ±3 j *(depuis le 2026-12-21 : relevé tous les 30 jours, ±15 j)* |
 | OHC | conversions validées ; structure exacte des fichiers NCEI non confirmée en direct |
 
 ## Méthodes simplifiées (assumées, documentées)

@@ -1,4 +1,6 @@
-# Méthodologie scientifique d'Oceanor (v3.1)
+# Méthodologie scientifique d'Oceanor (v3.1, valable en v3.2)
+
+> **v3.2.0 (2026-12-22)** : aucune méthode n'a changé. Les profils d'affichage ne font que masquer ou réafficher des parties de l'interface ; les valeurs et les calculs décrits ici sont identiques quel que soit le profil.
 
 Ce document décrit ce qu'Oceanor **mesure** (valeurs publiées par la NOAA), ce qu'il **calcule** (statistiques dérivées), et ce qu'il **estime ou simplifie**. Chaque indicateur renvoie au code qui le produit.
 

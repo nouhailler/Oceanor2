@@ -1,4 +1,6 @@
-# Déploiement Cloudflare Pages — Oceanor v3.1
+# Déploiement Cloudflare Pages — Oceanor v3.1 (valable en v3.2)
+
+> **v3.2.0 (2026-12-22)** : rien n'a changé dans le déploiement, les routes ni le cache. Le profil d'affichage est stocké dans le navigateur (`localStorage`, clé `oceanor-profile`) et n'implique aucun appel serveur.
 
 Projet Cloudflare Pages : **`oceanor2`** (dépôt GitHub `nouhailler/Oceanor2`).
 
