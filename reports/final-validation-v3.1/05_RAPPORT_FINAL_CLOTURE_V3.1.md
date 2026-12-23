@@ -3,8 +3,14 @@
 **Date :** 2026-12-21 (UTC).
 
 **Version en production à la clôture :**
+- `main` = `ed47718` (v3.1.0, correctifs PROD-01 à PROD-03, et Ma côte corrigée partiellement par les PR #6, #7 et #8, PROD-04) ;
+- bundle servi `assets/index-DU4f3gOy.js`, identique au build local de `ed47718`.
+
+**État avant la correction de Ma côte** (celui du statut initial NON CLOTURÉ, sections 1 à 7) :
 - `main` = `a97b891` (v3.1.0 et correctifs PROD-01, PROD-02, PROD-03) ;
 - bundle servi `assets/index-CzYBchdJ.js`, identique au build local de `a97b891`.
+
+> *Correction du 2026-12-23 : l'en-tête indiquait encore `a97b891` comme version de clôture, en contradiction avec la note de clôture ci-dessous (`ed47718`). Signalé par la revue automatique de la PR #9.*
 
 **Production :** https://oceanor2.pages.dev
 

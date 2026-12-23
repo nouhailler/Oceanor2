@@ -191,10 +191,10 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
   - historique plus court par défaut, chargé en entier à la demande.
 - [ ] Après correction : nouvelle mesure **en production** sur des points jamais demandés (Marseille, Brest, Pacifique, Sydney, Morbihan, Égée, Hawaï, Le Cap).
 
-### 🟠 Priorité 3 — Documentation à corriger
-- [ ] `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md` : l'en-tête « Version en production à la clôture » (l. 5–7) indique `a97b891` alors que la note de clôture (l. 25) indique `ed47718`. Relabelliser le bloc en « état avant PROD-04 » et ajouter `ed47718` comme version de clôture (revue Codex, PR #9).
-- [ ] `reports/audit-v3.1/LIMITES_CONNues.md`, limite 16 : décrit encore un maximum « sur un échantillon tous les 5 jours » ; c'est désormais ±15 jours sur un relevé tous les 30 jours.
-- [ ] `docs/METHODOLOGIE_SCIENTIFIQUE.md` et `CLOUDFLARE_DEPLOYMENT.md` sont titrés « v3.1 » : préciser qu'ils restent valables en v3.2 (aucune méthode ni déploiement modifié).
+### ✅ Priorité 3 — Documentation à corriger (faite le 2026-12-23)
+- [x] `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md` : en-tête corrigé, version de clôture `ed47718` (bundle `index-DU4f3gOy.js`) ; l'ancien bloc `a97b891` est conservé et relabellisé « état avant la correction de Ma côte ».
+- [x] `reports/audit-v3.1/LIMITES_CONNues.md`, limite 16 : note de mise à jour (pas de 30 jours, ±15 jours, années 1990) ; mêmes précisions dans `AUDIT_SCIENTIFIQUE.md` et `MATRICE_FONCTIONNALITES.md`.
+- [x] `docs/METHODOLOGIE_SCIENTIFIQUE.md` et `CLOUDFLARE_DEPLOYMENT.md` : titrés « valable en v3.2 », avec une note indiquant que rien n'a changé.
 
 ### 🟡 Priorité 4 — Profils (v3.2)
 - [ ] Faire tester le questionnaire par de vrais utilisateurs de chaque type ; ajuster `PROFILES` et `baseProfile` si besoin.

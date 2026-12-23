@@ -5,6 +5,21 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-23 · corrections de documentation
+
+Documentation seule, aucun changement de code ni de comportement.
+
+#### Corrigé
+- 🏁 `reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md` : l'en-tête donnait `a97b891` comme version de clôture, en contradiction avec la note de clôture. Il donne désormais `ed47718` (bundle `index-DU4f3gOy.js`) ; l'ancien bloc est conservé comme « état avant la correction de Ma côte ».
+- 🔍 `reports/audit-v3.1/LIMITES_CONNues.md` (limite 16), `AUDIT_SCIENTIFIQUE.md`, `MATRICE_FONCTIONNALITES.md` : le maximum « à cette date » de Ma côte est décrit au pas de 30 jours, à ±15 jours, et non plus sur un relevé tous les 5 jours.
+- 📐 `docs/METHODOLOGIE_SCIENTIFIQUE.md` et ☁️ `CLOUDFLARE_DEPLOYMENT.md` : précisés « valables en v3.2 », aucune méthode ni aucun déploiement n'ayant changé.
+- 🧭 `CONTEXT.md` § 10 : priorité 3 cochée.
+
+#### Reste ouvert
+- Questionnaire d'accueil : pas de piège du focus ni de fermeture par Échap (correction de code, `CONTEXT.md` § 10, priorité 4).
+
+---
+
 ## [Non versionné] — 2026-12-22 · documentation complète du projet
 
 Documentation seule, aucun changement de code ni de comportement.
