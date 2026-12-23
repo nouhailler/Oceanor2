@@ -5,6 +5,21 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [3.2.1] — 2026-12-23
+
+### Questionnaire d'accueil accessible au clavier
+
+#### Corrigé
+- ⌨️ **Focus clavier** : Tab et Maj+Tab bouclent dans le questionnaire au lieu de passer à la page en arrière-plan.
+- ⎋ **Échap** ferme le questionnaire : « Annuler » quand il est relancé depuis les Réglages, « Passer » (tout afficher) au premier lancement.
+- ↩️ À la fermeture, le focus revient au bouton qui a ouvert le questionnaire.
+
+#### Tests
+- 3 contrôles dans `tests/e2e/smoke.cjs` (total 33). Sans le correctif : le focus sort 47 fois sur 50 tabulations et Échap ne ferme pas la fenêtre.
+- Lint, 85 tests unitaires, build : OK. Non vérifié en production ni avec un lecteur d'écran.
+
+---
+
 ## [Non versionné] — 2026-12-23 · corrections de documentation
 
 Documentation seule, aucun changement de code ni de comportement.
@@ -16,7 +31,7 @@ Documentation seule, aucun changement de code ni de comportement.
 - 🧭 `CONTEXT.md` § 10 : priorité 3 cochée.
 
 #### Reste ouvert
-- Questionnaire d'accueil : pas de piège du focus ni de fermeture par Échap (correction de code, `CONTEXT.md` § 10, priorité 4).
+- Questionnaire d'accueil : pas de piège du focus ni de fermeture par Échap (correction de code, `CONTEXT.md` § 10, priorité 4). *Corrigé en 3.2.1.*
 
 ---
 

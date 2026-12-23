@@ -56,7 +56,7 @@ Un profil **masque** des parties existantes ; il ne crée ni ne modifie aucune d
 | --- | --- |
 | `src/lib/profiles.ts` | Logique pure, testée : catalogue `FEATURES` (14 parties), `PROFILES` (5), questionnaire (`USEFUL_ITEMS`, `TERMS`), `baseProfile`, `recommend`, `parseState`, `isVisible`, `setHidden`, `isAdjusted` |
 | `src/hooks/useProfile.tsx` | `ProfileProvider` et `useProfile()` : état partagé, lecture et écriture `localStorage` (clé `oceanor-profile`), `firstRun` si rien n'est enregistré |
-| `src/components/Onboarding.tsx` | Questionnaire (accueil, 6 questions, résultat), affiché en plein écran au premier lancement |
+| `src/components/Onboarding.tsx` | Questionnaire (accueil, 6 questions, résultat), affiché en plein écran au premier lancement ; fenêtre modale : piège du focus, Échap, retour du focus (v3.2.1) |
 | `src/views/SettingsView.tsx` | Réglages (`#/reglages`, bouton engrenage de l'en-tête) : profil actuel, « Tout afficher », « Refaire le questionnaire », choix du profil, interrupteur par partie |
 | `src/App.tsx` | Filtre des onglets (bureau et mobile), écran « onglet masqué » (« Ouvrir cette fois » pour la session ou « Réafficher l'onglet ») |
 | `src/lib/router.ts` | Vue `settings` hors onglets (`nav: false`) |
@@ -150,12 +150,20 @@ Demande : « Corrige Ma côte avec l'historique au pas de 30 jours ».
 - L'utilisateur a demandé d'**arrêter les tests** contre la production et la NOAA (21:43 UTC) et d'arrêter la CI.
 - PR #10 : README, CONTEXT (reste à faire) et CHANGELOG.
 
-### v3.2.0 — 2026-12-22 · PR #11 (`06ca474`), PR #12 (`9a241e2`)
+### v3.2.0 — 2026-12-22 · PR #11 (`06ca474`), PR #12 (`9a241e2`), PR #13 (`367506d`), PR #14 (`db37f88`)
 Demande : page d'accueil qui pose des questions (connaissances, attentes, activité, niveau, vocabulaire, ce qu'il faut améliorer, ce qui est utile ou inutile), profils qui masquent des parties, Réglages pour changer de profil ou tout réafficher.
 - Questionnaire, 5 profils, 14 parties masquables, Réglages, écran « onglet masqué » (§ 6).
 - Tests : 16 tests `profiles` (total 85) et 12 contrôles navigateur (total 30), captures ordinateur et iPhone 13 sans débordement.
 - CI verte ; **pas de vérification en production** (tests arrêtés à la demande de l'utilisateur).
 - PR #12 : documentation de l'état après fusion.
+
+- PR #13 : README illustré, CONTEXT complet (historique, feuille de route, règles), CHANGELOG.
+- PR #14 : corrections de documentation (en-tête du rapport 05, limite 16 de Ma côte, documents « valables en v3.2 »).
+
+### v3.2.1 — 2026-12-23
+Demande : « Corrige le focus clavier et Échap du questionnaire ».
+- Piège du focus (Tab, Maj+Tab), Échap (« Annuler » ou « Passer »), retour du focus au bouton d'origine.
+- 3 nouveaux contrôles navigateur (total 33) ; sans le correctif, le focus sortait 47 fois sur 50 et Échap ne fermait rien.
 
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
@@ -165,7 +173,7 @@ Demande : page d'accueil qui pose des questions (connaissances, attentes, activi
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-22** : **v3.2.0** sur `main` (`9a241e2`), CI verte, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-23** : **v3.2.1** sur `main` (v3.2.0 + questionnaire accessible au clavier), CI verte, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.0 en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
@@ -198,7 +206,9 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
 
 ### 🟡 Priorité 4 — Profils (v3.2)
 - [ ] Faire tester le questionnaire par de vrais utilisateurs de chaque type ; ajuster `PROFILES` et `baseProfile` si besoin.
-- [ ] Accessibilité du questionnaire : pas de piège du focus dans la fenêtre ni de fermeture par Échap ; à ajouter, puis vérifier au lecteur d'écran.
+- [x] Accessibilité du questionnaire au clavier (v3.2.1, 2026-12-23) : le focus reste dans la fenêtre (Tab, Maj+Tab), Échap la ferme (« Annuler », ou « Passer » au premier lancement), le focus revient au bouton d'origine. 3 contrôles navigateur, qui échouent sans le correctif.
+- [ ] Vérifier le questionnaire avec un vrai lecteur d'écran (NVDA, VoiceOver) : jamais fait.
+- [ ] Le reste de la page n'est pas rendu inerte (`inert`) pendant le questionnaire : le piège du focus suffit au clavier, mais un lecteur d'écran peut encore parcourir l'arrière-plan selon sa prise en charge de `aria-modal`.
 - [ ] Le profil est propre à chaque navigateur (pas de synchronisation, par conception) ; les réponses ne sont pas conservées, donc « Refaire le questionnaire » repart de zéro.
 - [ ] Un visiteur qui arrive par un lien partagé voit d'abord le questionnaire : vérifier que c'est souhaité.
 - Les profils ne corrigent pas PROD-04 : tant que l'historique de Ma côte est affiché, `/api/point?part=history` est appelé.
