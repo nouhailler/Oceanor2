@@ -5,6 +5,14 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-25 · documentation
+
+- `README.md` : état actuel daté du 2026-12-25, PR #11 et #15, lecteur d'écran non testé.
+- `CONTEXT.md` § 9 et § 10 : PR #15 et son commit, vérification en production étendue à la v3.2.1 (questionnaire au clavier, notification de mise à jour vers 3.2.1).
+- `CHANGELOG.md` : section « Livraison » de la 3.2.1.
+
+---
+
 ## [3.2.1] — 2026-12-23
 
 ### Questionnaire d'accueil accessible au clavier
@@ -17,6 +25,9 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 #### Tests
 - 3 contrôles dans `tests/e2e/smoke.cjs` (total 33). Sans le correctif : le focus sort 47 fois sur 50 tabulations et Échap ne ferme pas la fenêtre.
 - Lint, 85 tests unitaires, build : OK. Non vérifié en production ni avec un lecteur d'écran.
+
+#### Livraison
+- PR #15, fusionnée sur `main` (`18d5624`), CI verte.
 
 ---
 

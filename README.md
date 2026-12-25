@@ -110,12 +110,13 @@ Le statut (provisoire / définitif, en direct / copie locale) est affiché à c�
 
 ## 🚦 État actuel
 
-*Au 2026-12-23.*
+*Au 2026-12-25.*
 
 | | Élément | État |
 | :---: | --- | --- |
-| ✅ | **v3.2.0** (questionnaire d'accueil et profils) et **v3.2.1** (questionnaire accessible au clavier) | fusionnées sur `main`, CI verte, testées en local |
-| ⏳ | v3.2.0 **en production** | **pas encore vérifiée** sur https://oceanor2.pages.dev |
+| ✅ | **v3.2.0** (questionnaire d'accueil et profils, PR #11) et **v3.2.1** (questionnaire accessible au clavier, PR #15) | fusionnées sur `main`, CI verte, testées en local |
+| ⏳ | Questionnaire au **lecteur d'écran** | pas encore testé |
+| ⏳ | v3.2.x **en production** | **pas encore vérifiée** sur https://oceanor2.pages.dev (tests en production suspendus) |
 | ✅ | v3.1 (audit, validation, gel) | **clôturée avec réserves** — [rapport final](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md) |
 | ⚠️ | **Ma côte** en production | le **premier chargement** d'un point pas encore en cache échoue encore souvent (trajet Cloudflare → NOAA lent ou en erreur 503) — anomalie PROD-04 |
 | ⚠️ | Trajet Cloudflare → NOAA | instable par moments (erreurs 522, délais dépassés) — PROD-05, externe |

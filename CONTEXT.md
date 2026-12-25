@@ -160,7 +160,7 @@ Demande : page d'accueil qui pose des questions (connaissances, attentes, activi
 - PR #13 : README illustré, CONTEXT complet (historique, feuille de route, règles), CHANGELOG.
 - PR #14 : corrections de documentation (en-tête du rapport 05, limite 16 de Ma côte, documents « valables en v3.2 »).
 
-### v3.2.1 — 2026-12-23
+### v3.2.1 — 2026-12-23 · PR #15 (`18d5624`)
 Demande : « Corrige le focus clavier et Échap du questionnaire ».
 - Piège du focus (Tab, Maj+Tab), Échap (« Annuler » ou « Passer »), retour du focus au bouton d'origine.
 - 3 nouveaux contrôles navigateur (total 33) ; sans le correctif, le focus sortait 47 fois sur 50 et Échap ne fermait rien.
@@ -173,9 +173,9 @@ Demande : « Corrige le focus clavier et Échap du questionnaire ».
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-23** : **v3.2.1** sur `main` (v3.2.0 + questionnaire accessible au clavier), CI verte, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-25** : **v3.2.1** sur `main` (`18d5624`, PR #15 : v3.2.0 + questionnaire accessible au clavier), CI verte, **non vérifiée en production**. Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
-### 🔴 Priorité 1 — Vérifier la v3.2.0 en production
+### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
 - [ ] le bundle servi correspond au build de `main` ;
 - [ ] le questionnaire s'affiche à la première visite, et pas à la suivante ;
@@ -184,7 +184,8 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
 - [ ] Réglages : interrupteurs, profil « ajusté » ;
 - [ ] lien direct vers un onglet masqué : « Ouvrir cette fois » et « Réafficher l'onglet » ;
 - [ ] Ma côte avec historique masqué : aucun appel `part=history` ;
-- [ ] notification de mise à jour vers 3.2.0 pour un visiteur qui avait la 3.1.0 en cache (PWA) ;
+- [ ] notification de mise à jour vers 3.2.1 pour un visiteur qui avait la 3.1.0 en cache (PWA) ;
+- [ ] questionnaire au clavier : Tab et Maj+Tab restent dans la fenêtre, Échap la ferme, le focus revient au bouton d'origine (v3.2.1) ;
 - [ ] aucune erreur dans la console.
 
 ### 🔴 Priorité 2 — Ma côte, premier chargement (PROD-04, réserve majeure)
