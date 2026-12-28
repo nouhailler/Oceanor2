@@ -5,6 +5,23 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-28 · image de partage
+
+Rien ne change dans l'application ; la version reste 3.2.1.
+
+#### Corrigé
+- 🖼️ **Aperçu des liens partagés** : `twitter:card` annonçait une grande image qui n'existait pas, si bien qu'un lien Oceanor s'affichait sans visuel. Ajout de `public/og-image.jpg` (1200 × 630, 72 Ko, image fixe sans chiffre du jour) et des balises `og:image`, `og:image:width/height/alt`, `og:url`, `og:locale`, `og:site_name`, `twitter:title`, `twitter:description`, `twitter:image`.
+- 🏷️ **Titre de partage** : `og:title` passe de « Oceanor - NOAA SST Dashboard » à « Oceanor — L'état de l'océan aujourd'hui », comme le titre de la page.
+
+#### Ajouté
+- `docs/assets/og-image.html` (source de l'image) et `docs/assets/og-image.cjs` (régénération avec Playwright).
+
+#### Tests
+- 2 contrôles dans `tests/e2e/smoke.cjs` (total 35) : titres alignés, image absolue servie en JPEG 1200 × 630. Ils échouent sur l'ancien `index.html`.
+- Lint, 85 tests unitaires, build : OK. **Non vérifié** dans les aperçus réels des réseaux sociaux.
+
+---
+
 ## [Non versionné] — 2026-12-25 · documentation
 
 - `README.md` : état actuel daté du 2026-12-25, PR #11 et #15, lecteur d'écran non testé.
