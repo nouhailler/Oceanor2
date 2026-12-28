@@ -110,6 +110,7 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 - Une région se définit **à deux endroits** (`src/services/zones.ts` et `API_ZONES` dans `server/oceanApi.ts`) ; le test `audit-v31` vérifie leur égalité.
 - Une nouvelle partie masquable s'ajoute dans `FEATURES` (`src/lib/profiles.ts`), puis dans la vue avec `useProfile().show(id)`. Les tests `profiles` vérifient que profils et réponses ne visent que des parties connues.
 - Version : `package.json`, `package-lock.json` (2 lignes en tête), `src/hooks/useAppUpdater.ts` (`APP_CURRENT_VERSION`) et `public/version.json` (lu par la notification de mise à jour).
+- Image de partage (`og:image`, `twitter:image`) : `public/og-image.jpg`, 1200 × 630, **fixe** (aucun chiffre du jour, pour ne jamais présenter une donnée périmée comme actuelle). Source `docs/assets/og-image.html`, régénération `node docs/assets/og-image.cjs`. Les balises de partage de `index.html` donnent des adresses **absolues** vers `https://oceanor2.pages.dev` : à changer si le domaine change.
 - Vérification : `npm run lint && npm test && npm run build` ; parcours navigateur (API simulée) : `npm run dev` puis `node tests/e2e/smoke.cjs` (voir l'en-tête du script).
 - Fusion des PR : rebase sur `main` (historique linéaire). Une PR n'est fusionnée qu'à la demande explicite de l'utilisateur.
 - Environnement cloud Claude « Oceanor2 » : hôtes autorisés `oceanor2.pages.dev`, `claude-vibrant-shannon-g62jq.oceanor2.pages.dev` (aperçu de la branche), `coastwatch.pfeg.noaa.gov`, `www.cpc.ncep.noaa.gov`, `www.ncei.noaa.gov`. Node `fetch` passe par le proxy avec `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`. Annuler un run GitHub Actions depuis cet environnement est refusé (403) : l'utilisateur le fait dans l'interface GitHub.
@@ -164,6 +165,14 @@ Demande : page d'accueil qui pose des questions (connaissances, attentes, activi
 Demande : « Corrige le focus clavier et Échap du questionnaire ».
 - Piège du focus (Tab, Maj+Tab), Échap (« Annuler » ou « Passer »), retour du focus au bouton d'origine.
 - 3 nouveaux contrôles navigateur (total 33) ; sans le correctif, le focus sortait 47 fois sur 50 et Échap ne fermait rien.
+- PR #16 (`02b208c`) : documentation après la fusion.
+
+### Image de partage — 2026-12-28 (non versionné)
+Question de l'utilisateur : « Est ce que Oceanor a une landing page ? » Réponse : non, l'application s'ouvre sur « Aujourd'hui ». Constat : `twitter:card` annonçait une grande image qui n'existait pas, et `og:title` (« Oceanor - NOAA SST Dashboard ») différait du titre de la page. Option retenue par l'utilisateur : corriger le partage sans créer de page de présentation.
+- `public/og-image.jpg` (1200 × 630, 72 Ko), balises `og:image`, `og:url`, `og:locale`, `og:site_name`, `twitter:title`, `twitter:description`, `twitter:image` ; titres alignés.
+- 2 contrôles navigateur (total 35), qui échouent sur l'ancien `index.html`.
+- Version inchangée (3.2.1) : rien ne change dans l'application elle-même.
+
 
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
@@ -173,7 +182,7 @@ Demande : « Corrige le focus clavier et Échap du questionnaire ».
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-25** : **v3.2.1** sur `main` (`18d5624`, PR #15 : v3.2.0 + questionnaire accessible au clavier), CI verte, **non vérifiée en production**. Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-28** : **v3.2.1** sur `main` (`18d5624`, PR #15 : v3.2.0 + questionnaire accessible au clavier), plus l'image de partage (non versionnée), CI verte, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
@@ -215,6 +224,8 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
 - Les profils ne corrigent pas PROD-04 : tant que l'historique de Ma côte est affiché, `/api/point?part=history` est appelé.
 
 ### 🟡 Priorité 5 — Qualité et technique
+- [ ] Vérifier l'aperçu d'un lien partagé (WhatsApp, LinkedIn, X, Facebook) après déploiement : jamais fait. Les réseaux gardent l'ancien aperçu en cache quelques jours ; l'outil de débogage de chaque réseau permet de le rafraîchir.
+- [ ] (Plus tard, si l'utilisateur le demande) Page de présentation séparée, par exemple `#/a-propos`, **sans** changer l'adresse d'arrivée de l'application. Nouvelle fonctionnalité : hors du gel.
 - [ ] Exécuter le parcours navigateur (`tests/e2e/smoke.cjs`) en CI : il ne tourne qu'en local aujourd'hui.
 - [ ] Secret `CLOUDFLARE_API_TOKEN` absent : l'étape de déploiement du workflow ne s'exécute jamais ; la production passe par l'intégration Git Cloudflare. Ajouter le secret ou retirer l'étape.
 - [ ] Mise à jour PWA en production : jamais testée.

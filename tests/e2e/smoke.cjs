@@ -179,6 +179,23 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
     await ectx.close();
   }
 
+  // Partage sur les réseaux sociaux : titre aligné et image 1200 × 630 réellement servie (pas seulement déclarée).
+  {
+    const sctx = await b.newContext();
+    const sp = await sctx.newPage();
+    await sp.goto('http://localhost:3000/');
+    const meta = await sp.evaluate(() => {
+      const g = (sel) => document.querySelector(sel)?.getAttribute('content') || '';
+      return { title: document.title, og: g('meta[property="og:title"]'), tw: g('meta[name="twitter:title"]'), img: g('meta[property="og:image"]'), twImg: g('meta[name="twitter:image"]'), w: g('meta[property="og:image:width"]'), h: g('meta[property="og:image:height"]') };
+    });
+    ok('Partage : titres Open Graph et Twitter alignés sur le titre de la page', meta.og === meta.title && meta.tw === meta.title, meta.og);
+    const imgPath = /^https:\/\//.test(meta.img) ? new URL(meta.img).pathname : '';
+    const res = imgPath ? await sp.request.get('http://localhost:3000' + imgPath) : null;
+    const size = res && res.ok() ? await sp.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, imgPath) : [0, 0];
+    ok('Partage : og:image absolue, servie en JPEG 1200 × 630', !!res && res.ok() && /image\/jpeg/.test(res.headers()['content-type'] || '') && size[0] === 1200 && size[1] === 630 && meta.w === '1200' && meta.h === '630' && meta.twImg === meta.img, `${meta.img} ${res ? res.status() : '-'} ${size.join('×')}`);
+    await sctx.close();
+  }
+
   const unexpected = errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|net::/.test(e));
   ok('Aucune erreur console inattendue', unexpected.length === 0, unexpected.slice(0, 3).join(' | '));
   console.log(results.join('\n'));

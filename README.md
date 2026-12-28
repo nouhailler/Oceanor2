@@ -110,7 +110,7 @@ Le statut (provisoire / définitif, en direct / copie locale) est affiché à c�
 
 ## 🚦 État actuel
 
-*Au 2026-12-25.*
+*Au 2026-12-28.*
 
 | | Élément | État |
 | :---: | --- | --- |
@@ -193,7 +193,7 @@ npm run lint && npm test && npm run build
 | `npm run lint` | TypeScript strict (`tsc --noEmit`) | ✅ |
 | `npm test` | **85 tests** `node:test` : analyse, serveur, audit v3.1, correctifs de production, hors ligne, profils | ✅ |
 | `npm run build` | build de production Vite | ✅ |
-| `node tests/e2e/smoke.cjs` | **33 contrôles** navigateur (Playwright, API **simulée**) dont mobile, hors ligne, questionnaire et Réglages | ❌ |
+| `node tests/e2e/smoke.cjs` | **35 contrôles** navigateur (Playwright, API **simulée**) dont mobile, hors ligne, questionnaire, Réglages et partage | ❌ |
 
 Le parcours navigateur exige `npm run dev` en parallèle et Playwright installé (voir l'en-tête du script) :
 
@@ -210,6 +210,7 @@ node tests/e2e/smoke.cjs
 - 🚀 Chaque push sur `main` est publié par l'**intégration Git de Cloudflare Pages** (projet `oceanor2`). Chaque branche reçoit un aperçu.
 - 🤖 La CI GitHub Actions (`.github/workflows/deploy.yml`) exécute lint, tests et build à chaque push et pull request.
 - 🌐 Hôtes sortants : `coastwatch.pfeg.noaa.gov`, `www.cpc.ncep.noaa.gov`, `www.ncei.noaa.gov`.
+- 🖼️ Partage sur les réseaux sociaux : image fixe `public/og-image.jpg` (1200 × 630), déclarée en `og:image` et `twitter:image` dans `index.html`. Source : `docs/assets/og-image.html` ; régénération : `node docs/assets/og-image.cjs`.
 - 📘 Détails : [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md).
 
 ---
