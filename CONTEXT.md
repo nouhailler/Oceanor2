@@ -201,13 +201,14 @@ Signalement de l'utilisateur (capture, Nice) : « j'ai l'impression que Oceanor 
 - Fusion : conflit de version avec `main` (la branche portait l'ancienne copie, identique, du commit de la PR #18, réécrit par la fusion en rebase) ; résolu en gardant la v3.2.3, contenu fusionné identique au commit testé. Relecture Codex terminée sans remarque.
 - Leçon : après chaque fusion en rebase, repartir de `main` avant le travail suivant (`git checkout -B <branche> origin/main`).
 
-### v3.3.0 — 2026-12-30 · page de présentation · PR en brouillon (non fusionnée)
+### v3.3.0 — 2026-12-30 · page de présentation · PR #21 (`2894077`)
 Demande : « landing page immersive et scientifique » « OCEANOR — Ocean Science & Climate Intelligence », `/` pour la présentation, `/app` pour l'application, sans casser les liens partageables.
 - Audit préalable : [`reports/landing-page/01_AUDIT_PREALABLE.md`](reports/landing-page/01_AUDIT_PREALABLE.md) ; rapport final : [`02_RAPPORT_FINAL.md`](reports/landing-page/02_RAPPORT_FINAL.md).
 - Aiguillage `/` ↔ `/app` (§ 4), 9 sections et pied de page (`src/landing/`), SEO (titre, description, canonique, Open Graph, Twitter, JSON-LD `WebApplication`), nouvelle image de partage, manifeste (`id`, `start_url`), lien « Présentation » dans le pied de page de l'application.
 - Captures réelles : avec l'accord de l'utilisateur, 7 appels `/api` du serveur de développement local vers la NOAA (17:43–17:48 UTC), enregistrés puis rejoués ; production non sollicitée.
 - Tests : 10 tests unitaires (`entry.test.ts`, total 99), `landing.cjs` (44 contrôles), `sw-landing.cjs` (5) ; `smoke.cjs` (38) et `sw-update.cjs` (4) passent sur `/app`. **Non vérifié en production.**
 - `public/sw.js`, l'API, les sources et les calculs ne sont pas modifiés.
+- Fusion en rebase sur `main` à la demande de l'utilisateur (2026-12-30, 18:35 UTC) ; CI verte et déploiement Cloudflare Pages réussi sur `main`. Le contenu servi en production n'a pas été contrôlé.
 
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
@@ -217,7 +218,7 @@ Demande : « landing page immersive et scientifique » « OCEANOR — Ocean Scie
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-30 (soir)** : v3.3.0 (page de présentation) en PR brouillon, **non fusionnée**. Sur `main` : **v3.2.3** (`eb6436c`, PR #19 : historique de Ma côte plus fiable, après diagnostic en production), après la v3.2.2 (PR #18, correctif PROD-08 de la mise à jour PWA) ; CI verte ; v3.2.2 et v3.2.3 **non vérifiées en production** (seule la présence de la 3.2.2 a été constatée pendant le diagnostic). Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-30 (soir)** : sur `main`, **v3.3.0** (`2894077`, PR #21 : page de présentation sur `/`, application sur `/app`), après la v3.2.3 (PR #19 : historique de Ma côte plus fiable, après diagnostic en production) et la v3.2.2 (PR #18, correctif PROD-08 de la mise à jour PWA) ; CI verte ; déploiement Cloudflare de la v3.3.0 réussi ; v3.2.2, v3.2.3 et v3.3.0 **non vérifiées en production** (seule la présence de la 3.2.2 a été constatée pendant le diagnostic). Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
