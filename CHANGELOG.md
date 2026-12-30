@@ -5,6 +5,14 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-30 · documentation
+
+- `README.md` : PR #18 et #19 fusionnées, état de Ma côte après le diagnostic, ligne « page de présentation : aucune ».
+- `CONTEXT.md` § 9 et § 10 : PR #17, #18 et #19 avec leurs commits, conflit de fusion et leçon, état au 2026-12-30, landing page et manifeste PWA à la feuille de route.
+- `CHANGELOG.md` : sections « Livraison » de la 3.2.2 et de la 3.2.3.
+
+---
+
 ## [3.2.3] — 2026-12-30
 
 ### Historique de Ma côte plus fiable (PROD-04)
@@ -19,6 +27,9 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 #### Tests
 - 4 tests unitaires (`production-v31.test.ts`) et 3 contrôles navigateur (`smoke.cjs`, total 38) ; les contrôles navigateur échouent avec le code précédent.
 - Lint, 89 tests unitaires, build : OK. **Non vérifié** en production.
+
+#### Livraison
+- PR #19, fusionnée sur `main` (`eb6436c`), CI verte, relecture Codex sans remarque. Un conflit de numéro de version avec `main` a été résolu en gardant la 3.2.3 ; le contenu fusionné est identique au commit testé.
 
 #### Limites
 - Les requêtes d'historique peuvent encore se bloquer depuis Cloudflare (PROD-05) ; seul un relais, exclu par le gel, l'éviterait. L'historique part après la série récente, et non plus en parallèle.
@@ -37,6 +48,9 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 - Lint, 85 tests unitaires, build, `smoke.cjs` 35/35 : OK.
 - **Non vérifié** en production ni sur un appareil réel. Les utilisateurs en 3.2.1 verront le bandeau une dernière fois.
 
+#### Livraison
+- PR #18, fusionnée sur `main` (`94b6d84`) à la demande de l'utilisateur pendant que la CI GitHub tournait encore ; aperçu Cloudflare réussi. Version 3.2.2 constatée en ligne (`version.json`) pendant le diagnostic du 2026-12-30.
+
 ---
 
 ## [Non versionné] — 2026-12-28 · image de partage
@@ -53,6 +67,9 @@ Rien ne change dans l'application ; la version reste 3.2.1.
 #### Tests
 - 2 contrôles dans `tests/e2e/smoke.cjs` (total 35) : titres alignés, image absolue servie en JPEG 1200 × 630. Ils échouent sur l'ancien `index.html`.
 - Lint, 85 tests unitaires, build : OK. **Non vérifié** dans les aperçus réels des réseaux sociaux.
+
+#### Livraison
+- PR #17, fusionnée sur `main` (`dc4ce68`), CI verte.
 
 ---
 
