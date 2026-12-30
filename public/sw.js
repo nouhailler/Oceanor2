@@ -3,7 +3,7 @@
  * Version 4.0 - Détection iframe & nettoyage automatique preview
  */
 
-const CACHE_VERSION = 'oceanor-v6';
+const CACHE_VERSION = 'oceanor-v7';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
 self.addEventListener('install', () => {
@@ -65,7 +65,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Actifs statiques de production (Stale-While-Revalidate avec fallback réseau direct garanti)
+  // Page HTML (navigation) : réseau d'abord, cache seulement hors ligne.
+  // Servie depuis le cache, la page rechargée restait l'ancienne version après « Mettre à jour maintenant »,
+  // qui annonçait alors de nouveau la mise à jour (PROD-08, 2026-12-30).
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put('/', copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('/').then((cached) => cached || new Response('Hors-ligne', { status: 503 })))
+    );
+    return;
+  }
+
+  // Autres actifs statiques (fichiers /assets/ à nom versionné, icônes) : Stale-While-Revalidate
   event.respondWith(
     caches.match(request).then((cached) => {
       const fetchPromise = fetch(request)

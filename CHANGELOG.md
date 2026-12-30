@@ -5,6 +5,20 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [3.2.2] — 2026-12-30
+
+### Mise à jour de l'application corrigée (PROD-08)
+
+#### Corrigé
+- 🔁 **« Mettre à jour maintenant » en boucle** : le bandeau « Mise à jour Oceanor disponible ! » revenait après chaque clic. Le service worker servait la page HTML depuis son cache, donc le rechargement réaffichait l'ancienne version, qui annonçait de nouveau la mise à jour. La page est désormais demandée **au réseau d'abord** ; le cache ne sert plus que hors ligne. Cache renommé `oceanor-v7` (les anciens caches sont purgés à l'activation).
+
+#### Tests
+- Nouveau `tests/e2e/sw-update.cjs` : 4 contrôles avec le **vrai service worker** (build ancien puis build nouveau servis sur 127.0.0.1, en-têtes de cache de Cloudflare Pages, API simulée). Sans le correctif, l'ancienne version reste chargée après le clic et le bandeau revient. Avec : un clic suffit (3.2.0 → 3.2.2 et 3.2.1 → 3.2.2), et l'application s'ouvre hors ligne.
+- Lint, 85 tests unitaires, build, `smoke.cjs` 35/35 : OK.
+- **Non vérifié** en production ni sur un appareil réel. Les utilisateurs en 3.2.1 verront le bandeau une dernière fois.
+
+---
+
 ## [Non versionné] — 2026-12-28 · image de partage
 
 Rien ne change dans l'application ; la version reste 3.2.1.
