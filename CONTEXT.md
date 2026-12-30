@@ -169,25 +169,27 @@ Demande : « Corrige le focus clavier et Échap du questionnaire ».
 - 3 nouveaux contrôles navigateur (total 33) ; sans le correctif, le focus sortait 47 fois sur 50 et Échap ne fermait rien.
 - PR #16 (`02b208c`) : documentation après la fusion.
 
-### Image de partage — 2026-12-28 (non versionné)
+### Image de partage — 2026-12-28 (non versionné) · PR #17 (`dc4ce68`)
 Question de l'utilisateur : « Est ce que Oceanor a une landing page ? » Réponse : non, l'application s'ouvre sur « Aujourd'hui ». Constat : `twitter:card` annonçait une grande image qui n'existait pas, et `og:title` (« Oceanor - NOAA SST Dashboard ») différait du titre de la page. Option retenue par l'utilisateur : corriger le partage sans créer de page de présentation.
 - `public/og-image.jpg` (1200 × 630, 72 Ko), balises `og:image`, `og:url`, `og:locale`, `og:site_name`, `twitter:title`, `twitter:description`, `twitter:image` ; titres alignés.
 - 2 contrôles navigateur (total 35), qui échouent sur l'ancien `index.html`.
 - Version inchangée (3.2.1) : rien ne change dans l'application elle-même.
 
 
-### v3.2.2 — 2026-12-30 · PROD-08
+### v3.2.2 — 2026-12-30 · PROD-08 · PR #18 (`94b6d84`)
 Signalement de l'utilisateur (capture d'écran) : le bandeau « Mise à jour Oceanor disponible ! » revenait en permanence, même après « Mettre à jour maintenant ».
 - **Cause** (reproduite en local avec le vrai service worker, 3.2.0 → 3.2.1) : `public/sw.js` servait la page HTML depuis son cache (*stale-while-revalidate*). Le rechargement réaffichait l'ancienne page, donc l'ancien bundle et l'ancien `APP_CURRENT_VERSION`, qui annonçait de nouveau la mise à jour. Il fallait plusieurs clics avant que le cache soit rafraîchi.
 - **Correctif** : navigation **réseau d'abord**, cache seulement hors ligne ; `CACHE_VERSION` `oceanor-v7` (l'activation purge les anciens caches). Rien d'autre ne change.
 - **Test** : `tests/e2e/sw-update.cjs` (4 contrôles). Sans le correctif : après un clic, l'ancien bundle reste chargé et le bandeau revient. Avec : un clic suffit, de 3.2.0 comme de 3.2.1 vers 3.2.2, et l'application s'ouvre hors ligne.
 - **Non vérifié** en production ni sur un appareil réel. Les utilisateurs en 3.2.1 verront le bandeau une dernière fois : leur ancien service worker sert encore l'ancienne page au premier chargement, le nouveau prend la main au clic.
 
-### v3.2.3 — 2026-12-30 · diagnostic de Ma côte (PROD-04)
+### v3.2.3 — 2026-12-30 · diagnostic de Ma côte (PROD-04) · PR #19 (`eb6436c`)
 Signalement de l'utilisateur (capture, Nice) : « j'ai l'impression que Oceanor ne fonctionne pas ». Diagnostic en production avec son accord ([rapport](reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md)) : carte et série récente fonctionnelles ; historique en échec 2 fois sur 3, à 32 s, dans la recherche de maille ; NOAA en direct en moins d'une seconde.
 - Serveur : `part=history` accepte `cellLat`/`cellLon` (grille OISST, à moins de 2,5° du point, sinon 400) et ne refait alors pas la recherche de maille.
 - Application : historique demandé après la série récente, avec sa maille ; un seul nouvel essai automatique, annoncé.
 - 4 tests unitaires et 3 contrôles navigateur, qui échouent avec le code précédent. Non vérifié en production.
+- Fusion : conflit de version avec `main` (la branche portait l'ancienne copie, identique, du commit de la PR #18, réécrit par la fusion en rebase) ; résolu en gardant la v3.2.3, contenu fusionné identique au commit testé. Relecture Codex terminée sans remarque.
+- Leçon : après chaque fusion en rebase, repartir de `main` avant le travail suivant (`git checkout -B <branche> origin/main`).
 
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
@@ -197,7 +199,7 @@ Signalement de l'utilisateur (capture, Nice) : « j'ai l'impression que Oceanor 
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-30** : **v3.2.3** (historique de Ma côte plus fiable, après diagnostic en production) et v3.2.2 (correctif PROD-08 de la mise à jour PWA) ; v3.2.3 **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-30** : **v3.2.3** sur `main` (`eb6436c`, PR #19 : historique de Ma côte plus fiable, après diagnostic en production), après la v3.2.2 (PR #18, correctif PROD-08 de la mise à jour PWA) ; CI verte ; v3.2.2 et v3.2.3 **non vérifiées en production** (seule la présence de la 3.2.2 a été constatée pendant le diagnostic). Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
@@ -242,7 +244,8 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
 
 ### 🟡 Priorité 5 — Qualité et technique
 - [ ] Vérifier l'aperçu d'un lien partagé (WhatsApp, LinkedIn, X, Facebook) après déploiement : jamais fait. Les réseaux gardent l'ancien aperçu en cache quelques jours ; l'outil de débogage de chaque réseau permet de le rafraîchir.
-- [ ] (Plus tard, si l'utilisateur le demande) Page de présentation séparée, par exemple `#/a-propos`, **sans** changer l'adresse d'arrivée de l'application. Nouvelle fonctionnalité : hors du gel.
+- [ ] (Plus tard, si l'utilisateur le demande) Page de présentation séparée (*landing page*), par exemple `#/a-propos`, **sans** changer l'adresse d'arrivée de l'application. Il n'y en a **aucune** aujourd'hui (constat redonné le 2026-12-30) : l'application s'ouvre sur « Aujourd'hui » ; seule l'image de partage existe (PR #17). Nouvelle fonctionnalité : hors du gel.
+- [ ] Manifeste PWA (proposé le 2026-12-30, non demandé) : `name` encore « Oceanor - NOAA SST Dashboard », icône 192 px déclarée `any maskable` (à séparer, avec une icône maskable dédiée), pas de champ `id`, pas de `screenshots`.
 - [ ] Exécuter le parcours navigateur (`tests/e2e/smoke.cjs`) en CI : il ne tourne qu'en local aujourd'hui.
 - [ ] Secret `CLOUDFLARE_API_TOKEN` absent : l'étape de déploiement du workflow ne s'exécute jamais ; la production passe par l'intégration Git Cloudflare. Ajouter le secret ou retirer l'étape.
 - [ ] Mise à jour PWA en production : jamais testée sur le site réel. En local, `tests/e2e/sw-update.cjs` la vérifie avec le vrai service worker depuis la v3.2.2 (PROD-08).
