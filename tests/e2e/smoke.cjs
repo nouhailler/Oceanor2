@@ -1,4 +1,5 @@
 // Usage : npm run dev (port 3000) puis node tests/e2e/smoke.cjs — nécessite Playwright + Chromium installés.
+// L'application est servie sur /app depuis la page de présentation (v3.3.0) ; la page `/` est testée par tests/e2e/landing.cjs.
 // Hors CI : ce parcours remplace /api/* par des réponses SIMULÉES ; il valide l'interface, pas les sources NOAA.
 // Parcours navigateur (Chromium) avec API /api/* SIMULÉE (NOAA injoignable depuis l'environnement d'audit).
 const { chromium } = require('playwright');
@@ -18,7 +19,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
   let apiDown = false; let apiCalls = 0;
   await p.route('**/api/**', (r) => { apiCalls++; return apiDown ? r.abort('internetdisconnected') : r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }); });
 
-  await p.goto('http://localhost:3000/');
+  await p.goto('http://localhost:3000/app');
   await p.waitForSelector('canvas', { timeout: 15000 });
   ok('Chargement initial + carte', await p.locator('canvas').count() === 1);
   ok('Indicateurs globaux affichés', (await p.textContent('h1')).includes('°C'));
@@ -84,7 +85,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
     const mp = await mctx.newPage();
     await mp.route('**/api/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }));
     for (const [hash, label] of [['#/climat', 'Années'], ['#/cote?lat=43.2&lon=5.25', 'Ma côte']]) {
-      await mp.goto('http://localhost:3000/' + hash);
+      await mp.goto('http://localhost:3000/app' + hash);
       await mp.waitForSelector('main svg', { timeout: 15000 }).catch(() => {});
       await mp.waitForTimeout(1500);
       const w = await mp.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth }));
@@ -100,7 +101,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
     op.on('pageerror', (e) => errors.push(e.message));
     const calls = [];
     await op.route('**/api/**', (r) => { calls.push(r.request().url()); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }); });
-    await op.goto('http://localhost:3000/');
+    await op.goto('http://localhost:3000/app');
     await op.waitForSelector('[role=dialog] >> text=Une application à votre mesure', { timeout: 15000 });
     ok('Accueil : questionnaire au premier lancement', true);
     // Fenêtre modale : 25 tabulations, avant puis arrière, ne doivent jamais sortir du questionnaire.
@@ -169,7 +170,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
     const ep = await ectx.newPage();
     ep.on('pageerror', (e) => errors.push(e.message));
     await ep.route('**/api/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(r.request().url())) }));
-    await ep.goto('http://localhost:3000/');
+    await ep.goto('http://localhost:3000/app');
     await ep.waitForSelector('[role=dialog]', { timeout: 15000 });
     await ep.keyboard.press('Escape');
     await ep.waitForSelector('[role=dialog]', { state: 'detached' });
@@ -199,7 +200,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
       }
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(url)) });
     });
-    await hp.goto('http://localhost:3000/#/cote?lat=43.2&lon=5.25');
+    await hp.goto('http://localhost:3000/app#/cote?lat=43.2&lon=5.25');
     await hp.waitForSelector('text=Eau aujourd\'hui', { timeout: 15000 });
     const retryMsg = await hp.waitForSelector('text=nouvel essai en cours', { timeout: 5000 }).then(() => true, () => false);
     await hp.waitForSelector('text=/[0-9]+ années/', { timeout: 10000 }).catch(() => {});
@@ -222,7 +223,7 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
       if (url.includes('part=history')) { failures++; return r.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Délai dépassé en interrogeant la NOAA' }) }); }
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(url)) });
     });
-    await fp.goto('http://localhost:3000/#/cote?lat=43.2&lon=5.25');
+    await fp.goto('http://localhost:3000/app#/cote?lat=43.2&lon=5.25');
     await fp.waitForSelector('text=Eau aujourd\'hui', { timeout: 15000 });
     await fp.waitForTimeout(3000);
     const txt = await fp.textContent('main');

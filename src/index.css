@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* La page de présentation (src/landing) a sa propre feuille, chargée avec elle : le CSS de l'application n'en contient rien. */
+@source not "./landing";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

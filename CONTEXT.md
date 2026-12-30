@@ -1,6 +1,6 @@
-# 🧭 CONTEXT — Référence, historique et feuille de route d'Oceanor (v3.2)
+# 🧭 CONTEXT — Référence, historique et feuille de route d'Oceanor (v3.3)
 
-> **À lire en premier par toute personne (ou tout agent) qui reprend le projet.** Ce document décrit l'état **réel** du code à la version 3.2.0 (v3.1.0 + questionnaire d'accueil et profils d'affichage), **tout ce qui a été fait** jusqu'ici (§ 9) et **tout ce qu'il reste à faire** (§ 10), avec les règles de travail en vigueur (§ 11). Les méthodes sont détaillées dans [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](docs/METHODOLOGIE_SCIENTIFIQUE.md) ; l'audit et ses preuves dans [`reports/audit-v3.1/`](reports/audit-v3.1/). Les composants des versions 2.x (menu hamburger, visite guidée, modales, graphique Canvas, générateur climatologique de secours) **n'existent plus** depuis la v3.0.
+> **À lire en premier par toute personne (ou tout agent) qui reprend le projet.** Ce document décrit l'état **réel** du code à la version 3.3.0 (v3.1.0 + questionnaire d'accueil et profils d'affichage + page de présentation sur `/`, application sur `/app`), **tout ce qui a été fait** jusqu'ici (§ 9) et **tout ce qu'il reste à faire** (§ 10), avec les règles de travail en vigueur (§ 11). Les méthodes sont détaillées dans [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](docs/METHODOLOGIE_SCIENTIFIQUE.md) ; l'audit et ses preuves dans [`reports/audit-v3.1/`](reports/audit-v3.1/). Les composants des versions 2.x (menu hamburger, visite guidée, modales, graphique Canvas, générateur climatologique de secours) **n'existent plus** depuis la v3.0.
 
 ## 1. Mission
 
@@ -37,6 +37,13 @@ Longitudes en degrés Est (0–360), identiques dans `src/services/zones.ts` et 
 - **Réseau client** : `src/services/api.ts` (timeout 50 s, 100 s pour l'historique de Ma côte, copie locale `localStorage` utilisée seulement en cas d'échec), `src/hooks/useApi.ts` (rechargement au retour du réseau).
 - **Profils** : `src/lib/profiles.ts` (logique pure testée : catalogue des 14 parties masquables, 5 profils, recommandation à partir des réponses), `src/hooks/useProfile.tsx` (état partagé, `localStorage` clé `oceanor-profile`), `src/components/Onboarding.tsx` (questionnaire au premier lancement), `src/views/SettingsView.tsx` (route `#/reglages`). Les vues appellent `useProfile().show(id)` pour masquer une partie. La carte et les indicateurs du jour, et les réglages, ne sont jamais masqués.
 - **PWA** : `public/sw.js` met en cache la coquille de l'application ; **les réponses `/api` ne sont pas mises en cache par le Service Worker** (v3.1).
+- **Deux espaces, un seul `index.html`** (v3.3.0) : `src/main.tsx` aiguille avant le premier rendu selon `src/lib/entry.ts` (logique pure, testée) :
+  - `/` → page de présentation (`src/landing/`, chargée en module séparé avec sa feuille `landing.css`, exclue de l'analyse Tailwind de `src/index.css` par `@source not`) ;
+  - `/app`, `/app/…` → application inchangée, routes hash comprises (`/app#/explorer?…`) ;
+  - `/#/…` (anciens liens) → réécrit en `/app#/…` par `history.replaceState`, hash et query conservés ;
+  - mode `standalone` (PWA installée) sur `/` → application. Manifeste : `id: "/"` (identité implicite d'avant, donc inchangée), `start_url: "/app"`.
+  - Cloudflare Pages sert `index.html` pour `/app` faute de `404.html` (mode SPA). Le service worker range toute navigation sous la clé `/` : comme les deux espaces ont le même HTML, la copie hors ligne convient aux deux, sans modifier `sw.js`.
+  - La présentation n'importe ni `services/api.ts`, ni `useApi`, ni `lib/analysis.ts` (vérifié par `tests/entry.test.ts`) ; elle réutilise `useTheme` (clé `oceanor-theme`, partagée avec l'application) et les définitions de `lib/profiles.ts`.
 
 ## 5. ERDDAP
 
@@ -102,6 +109,8 @@ Le périmètre fonctionnel est **gelé** à la v3.1.0 : 7 onglets, 8 régions, 5
 
 Toute nouvelle source, région, vue ou indicateur relève d'une version majeure ultérieure, après revue.
 
+**Exception décidée par l'utilisateur (v3.3.0, 2026-12-30)** : page de présentation sur `/` et application déplacée sur `/app`, anciens liens conservés. Aucune donnée ni aucun calcul n'est ajouté ou modifié.
+
 **Exception décidée par l'utilisateur (v3.2.0, 2026-12-22)** : questionnaire d'accueil, profils d'affichage et page Réglages. Ils ne font que masquer ou réafficher des parties existantes : aucune source, région, donnée ni calcul n'est ajouté ou modifié. Toute autre évolution fonctionnelle demande de nouveau une décision explicite de l'utilisateur.
 
 ## 8. Maintenance
@@ -113,7 +122,8 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 - Version : `package.json`, `package-lock.json` (2 lignes en tête), `src/hooks/useAppUpdater.ts` (`APP_CURRENT_VERSION`) et `public/version.json` (lu par la notification de mise à jour).
 - Service worker (`public/sw.js`) : la page HTML est demandée **au réseau d'abord** (cache seulement hors ligne) ; ne jamais la repasser en cache d'abord, sinon « Mettre à jour maintenant » recharge l'ancienne version (PROD-08). Changer `CACHE_VERSION` à chaque modification du fichier. L'API n'est jamais mise en cache par le service worker.
 - Image de partage (`og:image`, `twitter:image`) : `public/og-image.jpg`, 1200 × 630, **fixe** (aucun chiffre du jour, pour ne jamais présenter une donnée périmée comme actuelle). Source `docs/assets/og-image.html`, régénération `node docs/assets/og-image.cjs`. Les balises de partage de `index.html` donnent des adresses **absolues** vers `https://oceanor2.pages.dev` : à changer si le domaine change.
-- Vérification : `npm run lint && npm test && npm run build` ; parcours navigateur (API simulée) : `npm run dev` puis `node tests/e2e/smoke.cjs` (voir l'en-tête du script).
+- Vérification : `npm run lint && npm test && npm run build` ; parcours navigateur (API simulée) : `npm run dev` puis `node tests/e2e/smoke.cjs` et `node tests/e2e/landing.cjs` (voir l'en-tête des scripts) ; service worker : `tests/e2e/sw-update.cjs` et `tests/e2e/sw-landing.cjs` sur des builds.
+- Page de présentation : images fixes dans `public/landing/` ; provenance et régénération dans `docs/assets/landing/README.md` (captures réelles enregistrées puis rejouées, globe NASA Blue Marble + anomalie NOAA du 2026-12-28). Refaire une capture demande des requêtes NOAA (accord de l'utilisateur), puis la mise à jour de `CAPTURE_DATE` / `MAP_DATE` (`src/landing/content.ts`) et des légendes. Ne pas ajouter de `404.html` à la racine (le repli SPA de Cloudflare, dont dépend `/app`, serait désactivé). Les liens de la présentation vers l'application passent par `appLink()` (`src/lib/entry.ts`).
 - Fusion des PR : rebase sur `main` (historique linéaire). Une PR n'est fusionnée qu'à la demande explicite de l'utilisateur.
 - Environnement cloud Claude « Oceanor2 » : hôtes autorisés `oceanor2.pages.dev`, `claude-vibrant-shannon-g62jq.oceanor2.pages.dev` (aperçu de la branche), `coastwatch.pfeg.noaa.gov`, `www.cpc.ncep.noaa.gov`, `www.ncei.noaa.gov`. Node `fetch` passe par le proxy avec `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`. Annuler un run GitHub Actions depuis cet environnement est refusé (403) : l'utilisateur le fait dans l'interface GitHub.
 
@@ -191,6 +201,14 @@ Signalement de l'utilisateur (capture, Nice) : « j'ai l'impression que Oceanor 
 - Fusion : conflit de version avec `main` (la branche portait l'ancienne copie, identique, du commit de la PR #18, réécrit par la fusion en rebase) ; résolu en gardant la v3.2.3, contenu fusionné identique au commit testé. Relecture Codex terminée sans remarque.
 - Leçon : après chaque fusion en rebase, repartir de `main` avant le travail suivant (`git checkout -B <branche> origin/main`).
 
+### v3.3.0 — 2026-12-30 · page de présentation · PR en brouillon (non fusionnée)
+Demande : « landing page immersive et scientifique » « OCEANOR — Ocean Science & Climate Intelligence », `/` pour la présentation, `/app` pour l'application, sans casser les liens partageables.
+- Audit préalable : [`reports/landing-page/01_AUDIT_PREALABLE.md`](reports/landing-page/01_AUDIT_PREALABLE.md) ; rapport final : [`02_RAPPORT_FINAL.md`](reports/landing-page/02_RAPPORT_FINAL.md).
+- Aiguillage `/` ↔ `/app` (§ 4), 9 sections et pied de page (`src/landing/`), SEO (titre, description, canonique, Open Graph, Twitter, JSON-LD `WebApplication`), nouvelle image de partage, manifeste (`id`, `start_url`), lien « Présentation » dans le pied de page de l'application.
+- Captures réelles : avec l'accord de l'utilisateur, 7 appels `/api` du serveur de développement local vers la NOAA (17:43–17:48 UTC), enregistrés puis rejoués ; production non sollicitée.
+- Tests : 10 tests unitaires (`entry.test.ts`, total 99), `landing.cjs` (44 contrôles), `sw-landing.cjs` (5) ; `smoke.cjs` (38) et `sw-update.cjs` (4) passent sur `/app`. **Non vérifié en production.**
+- `public/sw.js`, l'API, les sources et les calculs ne sont pas modifiés.
+
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
 - Un code HTTP 200 ne suffit pas : contrôler le contenu et la structure des réponses.
@@ -199,7 +217,7 @@ Signalement de l'utilisateur (capture, Nice) : « j'ai l'impression que Oceanor 
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-30** : **v3.2.3** sur `main` (`eb6436c`, PR #19 : historique de Ma côte plus fiable, après diagnostic en production), après la v3.2.2 (PR #18, correctif PROD-08 de la mise à jour PWA) ; CI verte ; v3.2.2 et v3.2.3 **non vérifiées en production** (seule la présence de la 3.2.2 a été constatée pendant le diagnostic). Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-30 (soir)** : v3.3.0 (page de présentation) en PR brouillon, **non fusionnée**. Sur `main` : **v3.2.3** (`eb6436c`, PR #19 : historique de Ma côte plus fiable, après diagnostic en production), après la v3.2.2 (PR #18, correctif PROD-08 de la mise à jour PWA) ; CI verte ; v3.2.2 et v3.2.3 **non vérifiées en production** (seule la présence de la 3.2.2 a été constatée pendant le diagnostic). Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
@@ -244,7 +262,11 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
 
 ### 🟡 Priorité 5 — Qualité et technique
 - [ ] Vérifier l'aperçu d'un lien partagé (WhatsApp, LinkedIn, X, Facebook) après déploiement : jamais fait. Les réseaux gardent l'ancien aperçu en cache quelques jours ; l'outil de débogage de chaque réseau permet de le rafraîchir.
-- [ ] (Plus tard, si l'utilisateur le demande) Page de présentation séparée (*landing page*), par exemple `#/a-propos`, **sans** changer l'adresse d'arrivée de l'application. Il n'y en a **aucune** aujourd'hui (constat redonné le 2026-12-30) : l'application s'ouvre sur « Aujourd'hui » ; seule l'image de partage existe (PR #17). Nouvelle fonctionnalité : hors du gel.
+- [x] Page de présentation (v3.3.0, 2026-12-30) : sur `/`, l'application passant à `/app` à la demande de l'utilisateur ; anciens liens `/#/…` conservés.
+- [ ] v3.3.0 en production (avec l'accord de l'utilisateur) : `/` et `/app` servis par Cloudflare, anciens liens partagés, PWA déjà installée (doit s'ouvrir sur l'application), bandeau de mise à jour depuis la 3.2.3, aperçus de partage (nouvelle image), Lighthouse.
+- [ ] Un visiteur en 3.2.3 qui clique « Mettre à jour maintenant » depuis `/` (sans hash) arrive sur la présentation, plus sur « Aujourd'hui » : effet attendu de `/` = présentation, à confirmer par l'utilisateur.
+- [ ] Licence : le README annonce MIT et la présentation aussi, mais le dépôt n'a **pas de fichier `LICENSE`**, et `src/App.tsx` porte encore un en-tête `SPDX-License-Identifier: Apache-2.0` hérité. Décision du détenteur des droits.
+- [ ] Captures de la présentation datées du 2026-12-30 : à refaire de temps en temps (accord pour les requêtes NOAA), sans quoi elles vieillissent (elles restent exactes, car datées).
 - [ ] Manifeste PWA (proposé le 2026-12-30, non demandé) : `name` encore « Oceanor - NOAA SST Dashboard », icône 192 px déclarée `any maskable` (à séparer, avec une icône maskable dédiée), pas de champ `id`, pas de `screenshots`.
 - [ ] Exécuter le parcours navigateur (`tests/e2e/smoke.cjs`) en CI : il ne tourne qu'en local aujourd'hui.
 - [ ] Secret `CLOUDFLARE_API_TOKEN` absent : l'étape de déploiement du workflow ne s'exécute jamais ; la production passe par l'intégration Git Cloudflare. Ajouter le secret ou retirer l'étape.

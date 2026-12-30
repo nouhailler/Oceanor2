@@ -204,7 +204,12 @@ function Shell() {
       <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-xs text-ink-3 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
           <span>Données : NOAA OISST v2.1 · NOAA CPC · NOAA NCEI — normale climatique 1991–2020.</span>
-          <span>Oceanor v{updater.currentVersion} · usage éducatif, sans garantie opérationnelle.</span>
+          <span>
+            Oceanor v{updater.currentVersion} · usage éducatif, sans garantie opérationnelle ·{' '}
+            <a href="/" className="underline underline-offset-2 hover:text-ink">
+              Présentation
+            </a>
+          </span>
         </div>
       </footer>
 
