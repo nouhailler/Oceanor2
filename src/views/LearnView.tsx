@@ -69,12 +69,12 @@ export function LearnView({ version, onCheckUpdates, checking, statusMessage }: 
         </div>
       </Card>
 
-      <section>
+      <section data-demo-id="glossaire">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-xl font-semibold tracking-tight text-ink">Glossaire</h3>
           <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
-            <input className="input w-full !pl-9" placeholder="Rechercher un terme…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input data-demo-id="glossaire-recherche" className="input w-full !pl-9" placeholder="Rechercher un terme…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
         </div>
         <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
@@ -88,7 +88,7 @@ export function LearnView({ version, onCheckUpdates, checking, statusMessage }: 
           {terms.map((t) => {
             const isOpen = open === t.id;
             return (
-              <Card key={t.id} className="overflow-hidden">
+              <Card key={t.id} className="overflow-hidden" data-demo-id={`terme-${t.id}`}>
                 <button onClick={() => setOpen(isOpen ? null : t.id)} className="flex w-full items-start gap-3 p-5 text-left">
                   <div className="flex-1">
                     <div className="eyebrow">{t.categoryLabel}</div>

@@ -46,7 +46,7 @@ export function EnsoView() {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[132px]" />)}</div>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4" data-demo-id="enso-indicateurs">
             <Stat label="État actuel" value={status?.label ?? '—'} tone={oniPhase(last.anom) === 'nino' ? 'warm' : oniPhase(last.anom) === 'nina' ? 'cold' : 'default'} icon={<Waves className="h-4 w-4" />} hint={`Saison ${last.season} ${last.year} · ${status?.detail ?? ''}`} />
             <Stat label="Indice ONI" value={fmtSigned(last.anom, 1)} unit="°C" tone={last.anom >= 0 ? 'warm' : 'cold'} icon={<Gauge className="h-4 w-4" />} hint={`Intensité : ${oniStrength(last.anom)}${prev ? ` · ${fmtSigned(last.anom - prev.anom, 1)} en 3 mois` : ''}`} />
             <Stat
@@ -58,7 +58,7 @@ export function EnsoView() {
             <Stat label="Épisodes depuis 1950" value={episodes.length} icon={<History className="h-4 w-4" />} hint={`${episodes.filter((e) => e.phase === 'nino').length} El Niño · ${episodes.filter((e) => e.phase === 'nina').length} La Niña`} />
           </section>
 
-          <Card>
+          <Card data-demo-id="enso-historique">
             <CardHeader
               title="Historique de l'indice ONI"
               subtitle="Rouge : phase chaude (≥ +0,5 °C) · Bleu : phase froide (≤ −0,5 °C)"

@@ -85,7 +85,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
 
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {ZONE_ORDER.map((id) => (
-          <button key={id} className="chip" data-active={id === zoneId} onClick={() => navigate('climate', { zone: id }, { replace: true, scroll: false })}>
+          <button key={id} data-demo-id={`annees-zone-${id}`} className="chip" data-active={id === zoneId} onClick={() => navigate('climate', { zone: id }, { replace: true, scroll: false })}>
             {ZONES[id].shortName}
           </button>
         ))}
@@ -103,7 +103,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4" data-demo-id="annees-indicateurs">
             <Stat
               label="Réchauffement / décennie"
               value={trend ? fmtSigned(trend.perDecade, 2) : '—'}
@@ -129,7 +129,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
             <Stat label="Années complètes" value={complete.length} icon={<CalendarRange className="h-4 w-4" />} hint={`${data.length} relevés · maille ${state.data?.resolutionDeg}°`} />
           </section>
 
-          <Card>
+          <Card data-demo-id="annees-superposees">
             <CardHeader
               title="Toutes les années superposées"
               subtitle={`Du bleu (années anciennes) au rouge : ${currentYear} en rouge épais, ${currentYear ? currentYear - 1 : ''} en bleu vif.`}
@@ -163,7 +163,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
           </Card>
 
           {show('climate.stripes') && (
-          <Card>
+          <Card data-demo-id="annees-bandes">
             <CardHeader title="Bandes du réchauffement" subtitle="Une bande par année, colorée selon son anomalie moyenne. L'année en cours (incomplète) est incluse à droite." />
             <div className="p-5 sm:p-6">
               <Stripes items={years.map((y) => ({ key: y.year, color: anomColor(y.meanAnom * 2), label: `${y.year} : ${fmtSigned(y.meanAnom, 2)} °C${y.complete ? '' : ' (en cours)'}` }))} />
@@ -173,7 +173,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
 
           {show('climate.annual') && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-            <Card className="lg:col-span-3">
+            <Card className="lg:col-span-3" data-demo-id="annees-anomalie-annuelle">
               <CardHeader title="Anomalie moyenne annuelle" subtitle="Estimée à partir d'un relevé quotidien tous les 30 jours (≈ 12 par an) : moyenne d'échantillons, pas moyenne de tous les jours." />
               <div className="px-2 pb-4 sm:px-4">
                 <BarChart
@@ -191,7 +191,7 @@ export function ClimateView({ params, navigate }: { params: URLSearchParams; nav
                 />
               </div>
             </Card>
-            <Card className="lg:col-span-2">
+            <Card className="lg:col-span-2" data-demo-id="annees-top10">
               <CardHeader icon={<Trophy className="h-4 w-4" />} title="Top 10 des années les plus chaudes" />
               <ol className="space-y-1 p-3 sm:p-4">
                 {ranked.slice(0, 10).map((y, i) => (

@@ -88,7 +88,7 @@ export function ExplorerView({
 
   return (
     <div className="space-y-6">
-      <div>
+      <div data-demo-id="explorer-titre">
         <div className="eyebrow mb-2 text-accent">Explorer une région</div>
         <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{zone.name}</h1>
         <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-ink-2">{zone.description}</p>
@@ -99,7 +99,7 @@ export function ExplorerView({
         {ZONE_ORDER.map((id) => {
           const a = todayAnom(id);
           return (
-            <button key={id} className="chip" data-active={id === zoneId} onClick={() => set(id, rangeId)} title="Valeur affichée : anomalie du jour sur la carte mondiale (flux le plus récent, grille 2°)">
+            <button key={id} data-demo-id={`explorer-zone-${id}`} className="chip" data-active={id === zoneId} onClick={() => set(id, rangeId)} title="Valeur affichée : anomalie du jour sur la carte mondiale (flux le plus récent, grille 2°)">
               {ZONES[id].shortName}
               {a !== null && (
                 <span className="tnum text-[11px] font-semibold" style={{ color: id === zoneId ? undefined : a >= 0 ? 'var(--warm)' : 'var(--cold)' }}>
@@ -112,10 +112,10 @@ export function ExplorerView({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented value={rangeId} onChange={(r) => set(zoneId, r)} options={RANGE_IDS.map((id) => ({ id, label: TIME_RANGES[id].label }))} />
+        <Segmented demoIdPrefix="explorer-periode" value={rangeId} onChange={(r) => set(zoneId, r)} options={RANGE_IDS.map((id) => ({ id, label: TIME_RANGES[id].label }))} />
         <div className="flex items-center gap-2">
           <SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={state.data?.source} dataset={state.data?.dataset} />
-          <button className="btn btn-ghost !px-3 !py-2 text-[13px]" onClick={share} title="Copier le lien">
+          <button data-demo-id="explorer-partager" className="btn btn-ghost !px-3 !py-2 text-[13px]" onClick={share} title="Copier le lien">
             {copied ? <Check className="h-4 w-4 text-good" /> : <Link2 className="h-4 w-4" />} Partager
           </button>
           {show('explorer.export') && (
@@ -132,7 +132,7 @@ export function ExplorerView({
         </Card>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4" data-demo-id="explorer-indicateurs">
             {metrics && !state.loading ? (
               <>
                 <Stat
@@ -186,7 +186,7 @@ export function ExplorerView({
             )}
           </section>
 
-          <Card>
+          <Card data-demo-id="explorer-graphique">
             <CardHeader
               title={view === 'sst' ? 'Température de surface et normale saisonnière' : 'Anomalie par rapport à 1991–2020'}
               subtitle={
@@ -196,6 +196,7 @@ export function ExplorerView({
               }
               right={
                 <Segmented
+                  demoIdPrefix="explorer-vue"
                   size="sm"
                   value={view}
                   onChange={setView}
@@ -217,13 +218,14 @@ export function ExplorerView({
 
           <div className="grid gap-6 lg:grid-cols-5">
             {showEpisodes && (
-            <Card className="lg:col-span-3">
+            <Card className="lg:col-span-3" data-demo-id="explorer-episodes">
               <CardHeader
                 icon={<Flame className="h-4 w-4" />}
                 title="Épisodes de chaleur persistante"
                 subtitle={`Périodes où l'anomalie moyenne régionale reste ≥ seuil fixe pendant au moins ${Math.max(5, step * 2)} jours (surlignées). Indicateur simplifié : ce n'est pas la détection officielle des canicules marines (90e percentile local, Hobday et al. 2016).`}
                 right={
                   <Segmented
+                    demoIdPrefix="explorer-seuil"
                     size="sm"
                     value={threshold}
                     onChange={setThreshold}
@@ -262,7 +264,7 @@ export function ExplorerView({
             </Card>
             )}
 
-            <Card className={showEpisodes ? 'lg:col-span-2' : 'lg:col-span-5'}>
+            <Card className={showEpisodes ? 'lg:col-span-2' : 'lg:col-span-5'} data-demo-id="explorer-chiffres">
               <CardHeader icon={<Info className="h-4 w-4" />} title="Ce que disent les chiffres" />
               <div className="space-y-3 px-5 pb-5 pt-3 text-sm leading-relaxed text-ink-2 sm:px-6">
                 {insights.length ? insights.map((t, i) => <p key={i}>{t}</p>) : <Skeleton className="h-24" />}

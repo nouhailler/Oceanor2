@@ -100,14 +100,14 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
       </SectionTitle>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="p-4 lg:col-span-1">
+        <Card className="p-4 lg:col-span-1" data-demo-id="cote-choix-lieu">
           <button onClick={locate} disabled={locating} className="btn btn-primary w-full justify-center">
             <LocateFixed className={`h-4 w-4 ${locating ? 'animate-spin' : ''}`} /> {locating ? 'Localisation…' : 'Utiliser ma position'}
           </button>
           {geoError && <p className="mt-2 text-xs text-warm">{geoError}</p>}
           <div className="relative mt-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
-            <input className="input w-full !pl-9" placeholder="Rechercher une plage…" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input data-demo-id="cote-recherche" className="input w-full !pl-9" placeholder="Rechercher une plage…" value={query} onChange={(e) => setQuery(e.target.value)} />
             {query && (
               <button className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ink-3" onClick={() => setQuery('')} aria-label="Effacer">
                 <X className="h-4 w-4" />
@@ -127,11 +127,11 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
               </>
             )}
             {filtered.map((p: Place) => (
-              <PlaceRow key={p.name} name={p.name} region={p.region} active={valid && p.lat === lat && p.lon === lon} onClick={() => go(p)} />
+              <PlaceRow key={p.name} data-demo-id={`lieu-${p.name}`} name={p.name} region={p.region} active={valid && p.lat === lat && p.lon === lon} onClick={() => go(p)} />
             ))}
           </div>
         </Card>
-        <Card className="overflow-hidden p-3 lg:col-span-2">
+        <Card className="overflow-hidden p-3 lg:col-span-2" data-demo-id="cote-carte">
           {mapState.data ? (
             <WorldMap map={mapState.data} mode="sst" onSelect={(la, lo) => navigate('point', { lat: la, lon: lo })} marker={valid ? { lat: lat!, lon: lon! } : null} />
           ) : (
@@ -146,9 +146,9 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
   );
 }
 
-function PlaceRow({ name, region, active, onClick }: { name: string; region: string; active: boolean; onClick: () => void }) {
+function PlaceRow({ name, region, active, onClick, 'data-demo-id': demoId }: { name: string; region: string; active: boolean; onClick: () => void; 'data-demo-id'?: string }) {
   return (
-    <button onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`}>
+    <button data-demo-id={demoId} onClick={onClick} className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors ${active ? 'bg-accent-soft' : 'hover:bg-surface-2'}`}>
       <MapPin className={`h-4 w-4 ${active ? 'text-accent' : 'text-ink-3'}`} />
       <span className="flex-1 text-sm font-medium text-ink">{name}</span>
       <span className="text-xs text-ink-3">{region}</span>
@@ -191,7 +191,7 @@ function PointDetails({ state, histState, withHistory, histRetrying }: { state: 
 
   return (
     <div className="space-y-6">
-      <section className={`grid grid-cols-2 gap-3 sm:gap-4 ${withHistory ? 'lg:grid-cols-4' : ''}`}>
+      <section className={`grid grid-cols-2 gap-3 sm:gap-4 ${withHistory ? 'lg:grid-cols-4' : ''}`} data-demo-id="cote-indicateurs">
         <Stat big label="Eau aujourd'hui" value={fmt(last.sst, 1)} unit="°C" tone="accent" icon={<Thermometer className="h-4 w-4" />} hint={`Relevé du ${fmtDate(last.date)}`} />
         <Stat
           label="Écart à la normale"
@@ -222,7 +222,7 @@ function PointDetails({ state, histState, withHistory, histRetrying }: { state: 
         )}
       </section>
 
-      <Card>
+      <Card data-demo-id="cote-13-mois">
         <CardHeader title="Les 13 derniers mois" subtitle="Température quotidienne de l'eau et normale saisonnière 1991–2020" right={<SourceTag origin={state.origin} fetchedAt={state.fetchedAt} source={d.source} dataset={d.dataset} />} />
         <div className="px-2 pb-4 pt-2 sm:px-4">
           <LineChart
@@ -241,7 +241,7 @@ function PointDetails({ state, histState, withHistory, histRetrying }: { state: 
 
       {withHistory && (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
+        <Card data-demo-id="cote-chaque-annee">
           <CardHeader title={`Le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}, chaque année`} subtitle="Relevé le plus proche de cette date (±15 j) chaque année depuis 1982" />
           <div className="px-2 pb-4 sm:px-4">
             {!h ? (
@@ -265,7 +265,7 @@ function PointDetails({ state, histState, withHistory, histRetrying }: { state: 
             )}
           </div>
         </Card>
-        <Card>
+        <Card data-demo-id="cote-bandes">
           <CardHeader title="Bandes du réchauffement local" subtitle="Anomalie moyenne de chaque année à ce point" />
           <div className="p-5 sm:p-6">
             {!h ? (
