@@ -1,4 +1,5 @@
-// Mise à jour PWA avec le vrai service worker (PROD-08).
+// Mise à jour PWA avec le vrai service worker (PROD-08). Depuis la v3.3.0, l'application est servie sur /app
+// (la page `/` est la présentation) ; un build antérieur, qui ignore le chemin, s'y ouvre aussi.
 // Le service worker est désactivé sur « localhost » : ce test sert donc deux builds sur 127.0.0.1,
 // avec les en-têtes de cache de Cloudflare Pages, et une API simulée (tests/e2e/mock-api.cjs).
 // Usage :
@@ -40,7 +41,7 @@ server.listen(0, '127.0.0.1', async () => {
     const toast = async () => (await p.locator('text=Mettre à jour maintenant').count()) > 0;
     const newBundle = (fs.readFileSync(path.join(newDir, 'index.html'), 'utf8').match(/assets\/([^"]+\.js)/) || [])[1];
 
-    await p.goto(base); await p.waitForTimeout(2500);
+    await p.goto(base + 'app'); await p.waitForTimeout(2500);
     await p.reload(); await p.waitForTimeout(2500);
     ok(`Version ${version(oldDir)} installée sous le contrôle du service worker`, await p.evaluate(() => !!navigator.serviceWorker.controller), await bundle());
 

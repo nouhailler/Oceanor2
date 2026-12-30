@@ -5,6 +5,37 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [3.3.0] — 2026-12-30
+
+### Page de présentation « OCEANOR — Ocean Science & Climate Intelligence »
+Ajoutée à la demande de l'utilisateur. Aucune source, donnée, route API ni aucun calcul n'est ajouté ou modifié ; le service worker n'est pas modifié.
+
+#### Ajouté
+- 🌊 **Page de présentation sur `/`** (`src/landing/`) : hero (globe NASA Blue Marble et anomalie NOAA du 28 décembre 2026), « Observer l'océan » (carte du jour, anomalie ou température), « Un océan, plusieurs perspectives » (6 vues avec lien direct), « La température de surface ne raconte pas toute l'histoire » (surface, ENSO, contenu thermique), « La science accessible à chacun » (5 profils, tirés de `lib/profiles.ts`), « Des données réelles. Une méthodologie documentée. » (engagements ; mesuré, calculé, simplifié, pédagogique), « Une application moderne », appel à l'action, pied de page.
+- 🖼️ **Captures réelles datées** (`public/landing/`, WebP) : prises le 30 décembre 2026 avec des données NOAA réelles, chacune légendée « Capture réelle » avec sa date et sa source. Provenance et scripts : `docs/assets/landing/`.
+- ♿ Navigation fixe semi-transparente, ancres, menu mobile accessible (Échap, focus), lien « Aller au contenu », défilement fluide et apparitions progressives désactivés si `prefers-reduced-motion`. Thèmes clair et sombre, partagés avec l'application.
+- 🔎 SEO : titre « Oceanor — Explorer et comprendre l'évolution des océans », description, `canonical`, Open Graph, Twitter Card, données structurées JSON-LD `WebApplication`, nouvelle image de partage 1200 × 630.
+- 🔗 Lien « Présentation » dans le pied de page de l'application.
+
+#### Modifié
+- 🚪 **L'application est servie sur `/app`** (`src/main.tsx`, `src/lib/entry.ts`). Les anciens liens `/#/…` sont réécrits en `/app#/…` avant le premier rendu, sans rechargement, avec le même hash. Une PWA installée qui se lance sur `/` ouvre l'application.
+- 📲 Manifeste : `id: "/"` (identité de l'application installée inchangée) et `start_url: "/app"`.
+- La présentation est chargée en module séparé : +1,3 Ko (gzip) de JavaScript et +0,1 Ko de CSS pour l'application ; la présentation elle-même pèse 13,5 Ko de JS et 5,4 Ko de CSS (gzip), plus ses images, chargées à la demande.
+
+#### Tests
+- `tests/entry.test.ts` : 10 tests (aiguillage, anciens liens, PWA installée, manifeste, indépendance vis-à-vis de l'API et des calculs). Total : 99 tests.
+- `tests/e2e/landing.cjs` : 44 contrôles (aucun appel `/api` sur la présentation, liens profonds anciens et nouveaux, six liens de fonctionnalités, PWA installée, thèmes, réduction des animations, clavier, 1920/1366/768/390/360 px, contrastes ≥ 4,5:1, SEO et partage), en développement et sur le build de production.
+- `tests/e2e/sw-landing.cjs` : 5 contrôles avec le vrai service worker (présentation et application hors ligne).
+- `tests/e2e/smoke.cjs` (38/38) et `tests/e2e/sw-update.cjs` (4/4, 3.2.3 → 3.3.0) visent désormais `/app`.
+- Routage Cloudflare vérifié en local avec `wrangler pages dev` (`/app`, `/app/` → `index.html`). **Non vérifié en production.**
+
+#### Limites
+- Captures et globe figés au 28–30 décembre 2026 (datés) ; les refaire demande des requêtes NOAA.
+- Un visiteur en 3.2.3 qui met à jour depuis `/` sans hash arrive désormais sur la présentation.
+- Pas de fichier `LICENSE` dans le dépôt, alors que la licence MIT est annoncée.
+
+---
+
 ## [Non versionné] — 2026-12-30 · documentation
 
 - `README.md` : PR #18 et #19 fusionnées, état de Ma côte après le diagnostic, ligne « page de présentation : aucune ».

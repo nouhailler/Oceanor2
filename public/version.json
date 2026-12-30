@@ -1,9 +1,9 @@
 {
-  "version": "3.2.3",
-  "buildDate": "2026-12-30T17:00:00Z",
-  "releaseName": "Oceanor 3.2.3 — Historique de Ma côte plus fiable",
+  "version": "3.3.0",
+  "buildDate": "2026-12-30T20:00:00Z",
+  "releaseName": "Oceanor 3.3.0 — Page de présentation",
   "features": [
-    "Ma côte : l'historique depuis 1982 reprend la maille déjà trouvée, sans nouvelle recherche auprès de la NOAA",
-    "Si la NOAA ne répond pas au premier essai, l'historique est redemandé une fois automatiquement"
+    "Nouvelle page de présentation à l'adresse d'origine ; l'application s'ouvre désormais sur /app",
+    "Les anciens liens partagés (#/explorer…) ouvrent toujours la même vue de l'application"
   ]
 }

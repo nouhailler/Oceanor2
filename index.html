@@ -24,11 +24,12 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Oceanor — L'état de l'océan aujourd'hui</title>
-    <meta name="description" content="Tableau de bord océanique haute précision pour visualiser les températures de surface de la mer (SST) et anomalies climatiques NOAA OISST v2.1 avec support hors-ligne." />
+    <title>Oceanor — Explorer et comprendre l'évolution des océans</title>
+    <meta name="description" content="Explorez la température de surface des océans, ses anomalies, El Niño et la chaleur accumulée jusqu'à 2 000 m, à partir des données NOAA depuis 1982. Libre et gratuit." />
+    <link rel="canonical" href="https://oceanor2.pages.dev/" />
     <meta property="og:site_name" content="Oceanor" />
-    <meta property="og:title" content="Oceanor — L'état de l'océan aujourd'hui" />
-    <meta property="og:description" content="Tableau de bord océanique haute précision pour visualiser les températures de surface de la mer (SST) et anomalies climatiques NOAA OISST v2.1 avec support hors-ligne." />
+    <meta property="og:title" content="Oceanor — Explorer et comprendre l'évolution des océans" />
+    <meta property="og:description" content="Explorez la température de surface des océans, ses anomalies, El Niño et la chaleur accumulée jusqu'à 2 000 m, à partir des données NOAA depuis 1982. Libre et gratuit." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:url" content="https://oceanor2.pages.dev/" />
@@ -37,12 +38,35 @@
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Oceanor — L'état de l'océan aujourd'hui. Températures de surface de la mer mesurées par satellite, comparées à la normale climatique 1991–2020." />
+    <meta property="og:image:alt" content="Oceanor — L'océan change. Mesurons son évolution. Globe montrant les anomalies de température de surface de la mer mesurées par la NOAA." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Oceanor — L'état de l'océan aujourd'hui" />
-    <meta name="twitter:description" content="Températures de surface de la mer mesurées par satellite (NOAA OISST v2.1), comparées à la normale climatique 1991–2020." />
+    <meta name="twitter:title" content="Oceanor — Explorer et comprendre l'évolution des océans" />
+    <meta name="twitter:description" content="Explorez la température de surface des océans, ses anomalies, El Niño et la chaleur accumulée jusqu'à 2 000 m, à partir des données NOAA depuis 1982. Libre et gratuit." />
     <meta name="twitter:image" content="https://oceanor2.pages.dev/og-image.jpg" />
-    <meta name="twitter:image:alt" content="Oceanor — L'état de l'océan aujourd'hui" />
+    <meta name="twitter:image:alt" content="Oceanor — L'océan change. Mesurons son évolution." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Oceanor",
+        "alternateName": "Oceanor — Ocean Science & Climate Intelligence",
+        "url": "https://oceanor2.pages.dev/",
+        "description": "Explorez la température de surface des océans, ses anomalies, El Niño et la chaleur accumulée jusqu'à 2 000 m, à partir des données NOAA depuis 1982. Libre et gratuit.",
+        "inLanguage": "fr",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web, PWA",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "license": "https://opensource.org/licenses/MIT",
+        "sameAs": "https://github.com/nouhailler/Oceanor2",
+        "image": "https://oceanor2.pages.dev/og-image.jpg",
+        "isBasedOn": [
+          { "@type": "Dataset", "name": "NOAA OISST v2.1", "url": "https://www.ncei.noaa.gov/products/optimum-interpolation-sst" },
+          { "@type": "Dataset", "name": "NOAA CPC Oceanic Niño Index (ONI)", "url": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt" },
+          { "@type": "Dataset", "name": "NOAA NCEI Global Ocean Heat Content", "url": "https://www.ncei.noaa.gov/access/global-ocean-heat-content/" }
+        ]
+      }
+    </script>
     <meta name="theme-color" content="#060a13" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -59,7 +83,7 @@
       <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:'Plus Jakarta Sans',system-ui,sans-serif;">
         <div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#38bdf8,#06b6d4,#6366f1);box-shadow:0 12px 30px rgba(6,182,212,.3);"></div>
         <div style="font-size:18px;font-weight:600;letter-spacing:-.02em;">Oceanor</div>
-        <div style="font-size:12px;opacity:.6;">Connexion aux données NOAA…</div>
+        <div style="font-size:12px;opacity:.6;">Chargement…</div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

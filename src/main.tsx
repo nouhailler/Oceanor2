@@ -1,7 +1,19 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import React, { Component, ErrorInfo, ReactNode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { decideEntry } from './lib/entry';
 import './index.css';
+
+// `/` : page de présentation, chargée à part (son code n'alourdit pas l'application).
+// `/app` : l'application, inchangée. Un ancien lien `/#/…` est réécrit en `/app#/…` avant le premier rendu.
+const Landing = lazy(() => import('./landing/LandingPage'));
+const entry = decideEntry({
+  pathname: window.location.pathname,
+  hash: window.location.hash,
+  search: window.location.search,
+  standalone: window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true
+});
+if (entry.replaceWith) history.replaceState(history.state, '', entry.replaceWith);
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -98,6 +110,12 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
 
 createRoot(document.getElementById('root')!).render(
   <RootErrorBoundary>
-    <App />
+    {entry.space === 'app' ? (
+      <App />
+    ) : (
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#061827' }} />}>
+        <Landing />
+      </Suspense>
+    )}
   </RootErrorBoundary>
 );
