@@ -7,7 +7,7 @@
 <p align="center"><strong>L'état de l'océan, aujourd'hui — à partir des seules données NOAA, interrogées en direct.</strong></p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-3.2.2-0ea5e9" />
+  <img alt="Version" src="https://img.shields.io/badge/version-3.2.3-0ea5e9" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white" />
   <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" />
@@ -110,12 +110,13 @@ Le statut (provisoire / définitif, en direct / copie locale) est affiché à c�
 
 ## 🚦 État actuel
 
-*Au 2026-12-30.*
+*Au 2026-12-30 (soir).*
 
 | | Élément | État |
 | :---: | --- | --- |
 | ✅ | **v3.2.0** (questionnaire d'accueil et profils, PR #11) et **v3.2.1** (questionnaire accessible au clavier, PR #15) | fusionnées sur `main`, CI verte, testées en local |
 | ✅ | **v3.2.2** : « Mettre à jour maintenant » ne boucle plus (PROD-08) | testée en local avec le vrai service worker |
+| ✅ | **v3.2.3** : historique de Ma côte plus fiable (PROD-04, [diagnostic du 2026-12-30](./reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md)) | testée en local ; réduit les échecs sans les supprimer |
 | ⏳ | Questionnaire au **lecteur d'écran** | pas encore testé |
 | ⏳ | v3.2.x **en production** | **pas encore vérifiée** sur https://oceanor2.pages.dev (tests en production suspendus) |
 | ✅ | v3.1 (audit, validation, gel) | **clôturée avec réserves** — [rapport final](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md) |
@@ -194,7 +195,7 @@ npm run lint && npm test && npm run build
 | `npm run lint` | TypeScript strict (`tsc --noEmit`) | ✅ |
 | `npm test` | **85 tests** `node:test` : analyse, serveur, audit v3.1, correctifs de production, hors ligne, profils | ✅ |
 | `npm run build` | build de production Vite | ✅ |
-| `node tests/e2e/smoke.cjs` | **35 contrôles** navigateur (Playwright, API **simulée**) dont mobile, hors ligne, questionnaire, Réglages et partage | ❌ |
+| `node tests/e2e/smoke.cjs` | **38 contrôles** navigateur (Playwright, API **simulée**) dont mobile, hors ligne, questionnaire, Réglages et partage | ❌ |
 | `node tests/e2e/sw-update.cjs <build ancien> <build nouveau>` | **4 contrôles** de mise à jour PWA avec le **vrai service worker** (servi sur 127.0.0.1, API simulée) ; mode d'emploi en tête du script | ❌ |
 
 Le parcours navigateur exige `npm run dev` en parallèle et Playwright installé (voir l'en-tête du script) :
@@ -233,6 +234,7 @@ Le périmètre des **données** est gelé à la v3.1.0 : 7 onglets, 8 régions, 
 | ☁️ [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md) | Déploiement Cloudflare Pages, cache, vérification |
 | 🔍 [reports/audit-v3.1/](./reports/audit-v3.1/RAPPORT_FINAL.md) | Audit v3.1 : API, données, science, tests, CI, limites connues |
 | 🏁 [reports/final-validation-v3.1/](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md) | Validation en production et clôture v3.1, mesures de Ma côte |
+| 🩺 [reports/diagnostic-2026-12-30/](./reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md) | Diagnostic en production de Ma côte (historique en échec à 32 s) et correction v3.2.3 |
 
 ---
 

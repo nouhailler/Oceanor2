@@ -108,6 +108,7 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 
 - Glossaire : `src/data/climateGlossary.ts`.
 - Une région se définit **à deux endroits** (`src/services/zones.ts` et `API_ZONES` dans `server/oceanApi.ts`) ; le test `audit-v31` vérifie leur égalité.
+- Ma côte : l'historique (`part=history`) est demandé **avec la maille de la série récente** (`cellLat`, `cellLon`) ; ne pas revenir à une recherche de maille par appel, qui échouait depuis Cloudflare (diagnostic du 2026-12-30).
 - Une nouvelle partie masquable s'ajoute dans `FEATURES` (`src/lib/profiles.ts`), puis dans la vue avec `useProfile().show(id)`. Les tests `profiles` vérifient que profils et réponses ne visent que des parties connues.
 - Version : `package.json`, `package-lock.json` (2 lignes en tête), `src/hooks/useAppUpdater.ts` (`APP_CURRENT_VERSION`) et `public/version.json` (lu par la notification de mise à jour).
 - Service worker (`public/sw.js`) : la page HTML est demandée **au réseau d'abord** (cache seulement hors ligne) ; ne jamais la repasser en cache d'abord, sinon « Mettre à jour maintenant » recharge l'ancienne version (PROD-08). Changer `CACHE_VERSION` à chaque modification du fichier. L'API n'est jamais mise en cache par le service worker.
@@ -182,6 +183,12 @@ Signalement de l'utilisateur (capture d'écran) : le bandeau « Mise à jour Oce
 - **Test** : `tests/e2e/sw-update.cjs` (4 contrôles). Sans le correctif : après un clic, l'ancien bundle reste chargé et le bandeau revient. Avec : un clic suffit, de 3.2.0 comme de 3.2.1 vers 3.2.2, et l'application s'ouvre hors ligne.
 - **Non vérifié** en production ni sur un appareil réel. Les utilisateurs en 3.2.1 verront le bandeau une dernière fois : leur ancien service worker sert encore l'ancienne page au premier chargement, le nouveau prend la main au clic.
 
+### v3.2.3 — 2026-12-30 · diagnostic de Ma côte (PROD-04)
+Signalement de l'utilisateur (capture, Nice) : « j'ai l'impression que Oceanor ne fonctionne pas ». Diagnostic en production avec son accord ([rapport](reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md)) : carte et série récente fonctionnelles ; historique en échec 2 fois sur 3, à 32 s, dans la recherche de maille ; NOAA en direct en moins d'une seconde.
+- Serveur : `part=history` accepte `cellLat`/`cellLon` (grille OISST, à moins de 2,5° du point, sinon 400) et ne refait alors pas la recherche de maille.
+- Application : historique demandé après la série récente, avec sa maille ; un seul nouvel essai automatique, annoncé.
+- 4 tests unitaires et 3 contrôles navigateur, qui échouent avec le code précédent. Non vérifié en production.
+
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
 - Un code HTTP 200 ne suffit pas : contrôler le contenu et la structure des réponses.
@@ -190,7 +197,7 @@ Signalement de l'utilisateur (capture d'écran) : le bandeau « Mise à jour Oce
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-30** : **v3.2.2** (correctif PROD-08 de la mise à jour PWA) après la v3.2.1 et l'image de partage, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-30** : **v3.2.3** (historique de Ma côte plus fiable, après diagnostic en production) et v3.2.2 (correctif PROD-08 de la mise à jour PWA) ; v3.2.3 **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
@@ -208,8 +215,10 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
 ### 🔴 Priorité 2 — Ma côte, premier chargement (PROD-04, réserve majeure)
 - **Constat** : hors cache, 6 appels réussis sur 11 (21:36 UTC), puis 0 sur 5 (21:42 UTC). Au même moment, ERDDAP répondait en 0,4–0,7 s depuis l'environnement de test, `/api/data` et `/api/map` répondaient en production.
 - **Échecs observés** : recherche de maille en échec après 4 × 8 s = 32 s, erreurs 503 de la NOAA, série récente au-delà de 44 s.
-- [ ] **Établir la cause avant toute correction.** Hypothèse **non vérifiée** : la NOAA limiterait le débit par adresse IP de sortie de Cloudflare. Mesurer dans les journaux Cloudflare (`wrangler pages deployment tail`) la durée et le statut de chaque requête ERDDAP d'un appel `/api/point`.
-- [ ] Documenter la cause dans `reports/final-validation-v3.1/06_MA_COTE_PROD04.md` avant de corriger (règle : documenter avant de corriger).
+- [x] **Diagnostic du 2026-12-30** ([rapport](reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md)) : l'historique échouait à 32 s dans la **recherche de maille**, refaite par l'appel d'historique alors que la série récente l'avait trouvée. La NOAA répondait en direct en moins d'une seconde : ce sont des connexions depuis Cloudflare qui restent bloquées (PROD-05).
+- [x] **v3.2.3** : l'historique reprend la maille de la série récente (`cellLat`, `cellLon`, vérifiés par le serveur) et un nouvel essai automatique unique est fait en cas d'échec.
+- [ ] Vérifier la v3.2.3 en production (taux de succès de l'historique hors cache, avec l'accord de l'utilisateur).
+- [ ] Toujours ouvert : les requêtes ERDDAP elles-mêmes peuvent se bloquer depuis Cloudflare. Hypothèse **non vérifiée** d'une limitation par adresse IP de sortie : à mesurer dans les journaux Cloudflare (`wrangler pages deployment tail`).
 - **Pistes à arbitrer avec l'utilisateur** (chacune change la fonctionnalité ou l'architecture) :
   - moins de requêtes parallèles par appel ;
   - mise en cache plus longue de la maille trouvée, ou calcul de la maille côté client à partir de la carte du jour ;
