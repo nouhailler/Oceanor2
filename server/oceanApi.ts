@@ -461,7 +461,25 @@ async function getPointCell(fetchFn: FetchLike, latIn: number, lon360: number) {
  * Mesures ERDDAP du 2026-12-21 : en une requête, 40 à 70 s pour les 400 jours et 80 à 100 s pour
  * l'historique, au-delà du délai de 45 s ; en 6 tranches parallèles, 10 à 30 s chacun.
  */
-export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: number, part: string | null = 'recent') {
+/**
+ * Maille transmise par le client pour l'historique (`cellLat`, `cellLon`, celles de la série récente) :
+ * acceptée seulement si elle est sur la grille OISST (centres à .125 + k × 0,25°) et à moins de 2,5°
+ * du point demandé, la recherche allant jusqu'à ±2°. Sinon : 400.
+ * Elle évite de refaire la recherche de maille, souvent bloquée depuis Cloudflare (PROD-04, 2026-12-30).
+ */
+export function parseGivenCell(cellLat: string | null, cellLon: string | null, latIn: number, lon360: number): { lat: number; lon: number } | null {
+  if (cellLat === null && cellLon === null) return null;
+  const lat = Number(cellLat);
+  const lon = ((Number(cellLon) % 360) + 360) % 360;
+  const onGrid = (v: number) => Number.isFinite(v) && Math.abs(((v - 0.125) / 0.25) - Math.round((v - 0.125) / 0.25)) < 1e-6;
+  const dLon = Math.min(Math.abs(lon - lon360), 360 - Math.abs(lon - lon360));
+  if (cellLat === null || cellLon === null || !onGrid(lat) || !onGrid(lon) || Math.abs(lat) > 90 || Math.abs(lat - latIn) > 2.5 || dLon > 2.5) {
+    throw new HttpError(400, 'Maille invalide pour ce point (cellLat, cellLon)');
+  }
+  return { lat, lon };
+}
+
+export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: number, part: string | null = 'recent', givenCell: { lat: string | null; lon: string | null } = { lat: null, lon: null }) {
   if (!Number.isFinite(latIn) || !Number.isFinite(lonIn) || Math.abs(latIn) > 90 || Math.abs(lonIn) > 360) {
     throw new HttpError(400, 'Coordonnées invalides');
   }
@@ -472,8 +490,9 @@ export async function getPointSeries(fetchFn: FetchLike, latIn: number, lonIn: n
   const key = `pt:${wanted}:${latIn.toFixed(2)}:${lon360.toFixed(2)}`;
 
   if (wanted === 'history') {
-    return cached(key, 24 * 3600_000, async () => {
-      const cell = await getPointCell(fetchFn, latIn, lon360);
+    const known = parseGivenCell(givenCell.lat, givenCell.lon, latIn, lon360);
+    return cached(known ? `${key}:${known.lat}:${known.lon}` : key, 24 * 3600_000, async () => {
+      const cell = known ?? (await getPointCell(fetchFn, latIn, lon360));
       const pt = `[(0.0)][(${cell.lat})][(${cell.lon})]`;
       const tables = await Promise.all(
         pointHistoryRanges(Date.now()).map((t) =>
@@ -573,7 +592,7 @@ export async function handleApiRequest(request: Request, fetchFn: FetchLike = fe
         body = await getGlobalMap(fetchFn);
         break;
       case 'point':
-        body = await getPointSeries(fetchFn, Number(q.get('lat')), Number(q.get('lon')), q.get('part'));
+        body = await getPointSeries(fetchFn, Number(q.get('lat')), Number(q.get('lon')), q.get('part'), { lat: q.get('cellLat'), lon: q.get('cellLon') });
         break;
       case 'enso':
         body = await getOni(fetchFn);

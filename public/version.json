@@ -1,9 +1,9 @@
 {
-  "version": "3.2.2",
-  "buildDate": "2026-12-30T14:00:00Z",
-  "releaseName": "Oceanor 3.2.2 — Mise à jour de l'application corrigée",
+  "version": "3.2.3",
+  "buildDate": "2026-12-30T17:00:00Z",
+  "releaseName": "Oceanor 3.2.3 — Historique de Ma côte plus fiable",
   "features": [
-    "« Mettre à jour maintenant » charge bien la nouvelle version : le bandeau ne revient plus en boucle",
-    "La page est demandée au réseau d'abord ; hors ligne, l'application s'ouvre toujours depuis le cache"
+    "Ma côte : l'historique depuis 1982 reprend la maille déjà trouvée, sans nouvelle recherche auprès de la NOAA",
+    "Si la NOAA ne répond pas au premier essai, l'historique est redemandé une fois automatiquement"
   ]
 }

@@ -41,7 +41,20 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
   // Masqué par le profil : l'historique n'est pas demandé du tout.
   const { show } = useProfile();
   const withHistory = show('point.history');
-  const histState = useApi<PointHistoryResponse>(pointQuery && withHistory ? `${pointQuery}&part=history` : null, 100_000);
+  // L'historique est demandé avec la maille trouvée par la série récente : le serveur n'a pas à la rechercher
+  // de nouveau, étape souvent bloquée depuis Cloudflare (PROD-04, diagnostic du 2026-12-30).
+  const cell = state.data?.cell;
+  const histPath = pointQuery && withHistory && cell ? `${pointQuery}&part=history&cellLat=${cell.lat}&cellLon=${cell.lon}` : null;
+  const histState = useApi<PointHistoryResponse>(histPath, 100_000);
+  // Un nouvel essai automatique, un seul, si le premier échoue (connexion vers la NOAA bloquée par intermittence).
+  const [histRetried, setHistRetried] = useState<string | null>(null);
+  useEffect(() => {
+    if (histPath && histState.error && !histState.loading && histRetried !== histPath && navigator.onLine) {
+      setHistRetried(histPath);
+      histState.reload();
+    }
+  }, [histPath, histState.error, histState.loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const histRetrying = !!histPath && histRetried === histPath && histState.loading;
   const name = valid ? placeName(lat!, lon!) : null;
 
   useEffect(() => {
@@ -128,7 +141,7 @@ export function PointView({ params, navigate, mapState }: { params: URLSearchPar
         </Card>
       </div>
 
-      {valid && <PointDetails state={state} histState={histState} withHistory={withHistory} />}
+      {valid && <PointDetails state={state} histState={histState} withHistory={withHistory} histRetrying={histRetrying} />}
     </div>
   );
 }
@@ -143,14 +156,15 @@ function PlaceRow({ name, region, active, onClick }: { name: string; region: str
   );
 }
 
-function PointDetails({ state, histState, withHistory }: { state: ApiState<PointResponse>; histState: ApiState<PointHistoryResponse>; withHistory: boolean }) {
+function PointDetails({ state, histState, withHistory, histRetrying }: { state: ApiState<PointResponse>; histState: ApiState<PointHistoryResponse>; withHistory: boolean; histRetrying: boolean }) {
   const d = state.data;
   const h = histState.data;
   const recentM = useMemo(() => (d ? computeSeriesMetrics(d.recent) : null), [d]);
   const sameDate = useMemo(() => (d && h && d.recent.length ? sameDateAcrossYears([...h.history, ...d.recent], d.recent[d.recent.length - 1].date, 15) : []), [d, h]);
   const years = useMemo(() => (h ? annualSummaries(h.history) : []), [h]);
   // Historique : en cours, indisponible (erreur affichée, aucune valeur de substitution) ou prêt
-  const histPending = !h && histState.loading;
+  // Sans réponse ni erreur, l'historique est en attente (il part une fois la maille connue).
+  const histPending = !h && (histState.loading || !histState.error);
   const histError = !h && !histState.loading ? histState.error || 'Historique indisponible' : null;
   const histHint = histPending ? 'Chargement de l’historique depuis 1982…' : histError ? `Historique indisponible : ${histError}` : undefined;
   const trend = useMemo(() => {
@@ -231,7 +245,7 @@ function PointDetails({ state, histState, withHistory }: { state: ApiState<Point
           <CardHeader title={`Le ${fmtDate(last.date, { day: 'numeric', month: 'long' })}, chaque année`} subtitle="Relevé le plus proche de cette date (±15 j) chaque année depuis 1982" />
           <div className="px-2 pb-4 sm:px-4">
             {!h ? (
-              <HistoryPlaceholder pending={histPending} error={histError} onRetry={histState.reload} height={240} />
+              <HistoryPlaceholder pending={histPending} retrying={histRetrying} error={histError} onRetry={histState.reload} height={240} />
             ) : (
             <BarChart
               height={240}
@@ -255,7 +269,7 @@ function PointDetails({ state, histState, withHistory }: { state: ApiState<Point
           <CardHeader title="Bandes du réchauffement local" subtitle="Anomalie moyenne de chaque année à ce point" />
           <div className="p-5 sm:p-6">
             {!h ? (
-              <HistoryPlaceholder pending={histPending} error={histError} onRetry={histState.reload} height={150} />
+              <HistoryPlaceholder pending={histPending} retrying={histRetrying} error={histError} onRetry={histState.reload} height={150} />
             ) : (
               <Stripes height={150} items={years.map((y) => ({ key: y.year, color: anomColor(y.meanAnom * 1.5), label: `${y.year} : ${fmtSigned(y.meanAnom, 2)} °C` }))} />
             )}
@@ -267,7 +281,17 @@ function PointDetails({ state, histState, withHistory }: { state: ApiState<Point
   );
 }
 
-function HistoryPlaceholder({ pending, error, onRetry, height }: { pending: boolean; error: string | null; onRetry: () => void; height: number }) {
-  if (pending) return <div style={{ height }}><Skeleton className="h-full w-full" /></div>;
+function HistoryPlaceholder({ pending, retrying, error, onRetry, height }: { pending: boolean; retrying: boolean; error: string | null; onRetry: () => void; height: number }) {
+  if (pending)
+    return (
+      <div className="relative" style={{ height }}>
+        <Skeleton className="h-full w-full" />
+        {retrying && (
+          <p role="status" className="absolute inset-0 flex items-center justify-center px-4 text-center text-[13px] text-ink-3">
+            La NOAA n'a pas répondu au premier essai : nouvel essai en cours…
+          </p>
+        )}
+      </div>
+    );
   return <ErrorState compact message={error || 'Historique indisponible'} onRetry={onRetry} />;
 }

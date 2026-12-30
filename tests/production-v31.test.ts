@@ -5,7 +5,7 @@
  */
 import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleApiRequest, clearServerCache, DATASET_NRT, DATASET_FINAL, FALLBACK_TTL_SECONDS, SOURCE_RETRY, pointHistoryRanges, POINT_HISTORY, POINT_RECENT_RANGES, MAX_PARALLEL_SOURCES, QUICK_LOOKUP } from '../server/oceanApi.ts';
+import { handleApiRequest, clearServerCache, DATASET_NRT, DATASET_FINAL, FALLBACK_TTL_SECONDS, SOURCE_RETRY, pointHistoryRanges, POINT_HISTORY, POINT_RECENT_RANGES, MAX_PARALLEL_SOURCES, QUICK_LOOKUP, parseGivenCell } from '../server/oceanApi.ts';
 import { sameDateAcrossYears } from '../src/lib/analysis.ts';
 
 const COLS = ['time', 'zlev', 'latitude', 'longitude', 'sst', 'anom'];
@@ -243,5 +243,53 @@ describe('PROD-04 : Ma côte — historique au pas de 30 jours, requêtes en tra
     } finally {
       QUICK_LOOKUP.attemptMs = saved;
     }
+  });
+
+  // Diagnostic du 2026-12-30 : en production, l'historique échouait à 32 s (4 × 8 s) dans la recherche de
+  // maille, refaite par l'appel d'historique alors que la série récente l'avait déjà trouvée.
+  it('historique avec la maille de la série récente : aucune recherche de maille, toutes les tranches sur cette maille', async () => {
+    const log = newLog();
+    const res = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25&part=history&cellLat=43.125&cellLon=5.375'), noaa(log));
+    assert.equal(res.status, 200);
+    assert.ok(!log.calls.some((c) => c.includes('[(last)]')), 'aucune recherche de maille');
+    const hist = log.calls.filter((c) => c.includes(':30:'));
+    assert.equal(hist.length, POINT_HISTORY.chunks);
+    assert.ok(hist.every((c) => c.includes('[(43.125)][(5.375)]')));
+    assert.deepEqual((await res.json()).cell, { lat: 43.125, lon: 5.375 });
+  });
+
+  it('historique avec la maille : une recherche de maille bloquée ne fait plus échouer l’historique', async () => {
+    const saved = QUICK_LOOKUP.attemptMs;
+    QUICK_LOOKUP.attemptMs = 30;
+    try {
+      const base = noaa(newLog());
+      const lookupHangs = async (input: RequestInfo | URL, init?: RequestInit) =>
+        decodeURIComponent(String(input)).includes('[(last)]')
+          ? new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))))
+          : base(input);
+      const without = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25&part=history'), lookupHangs);
+      assert.equal(without.status, 502, 'sans maille : échec comme en production');
+      assert.equal((await without.json()).error, 'Délai dépassé en interrogeant la NOAA');
+      const withCell = await handleApiRequest(new Request('http://x/api/point?lat=43.2&lon=5.25&part=history&cellLat=43.125&cellLon=5.375'), lookupHangs);
+      assert.equal(withCell.status, 200);
+    } finally {
+      QUICK_LOOKUP.attemptMs = saved;
+    }
+  });
+
+  it('maille transmise invalide (hors grille, trop loin, incomplète) : 400, aucune requête NOAA, rien en cache', async () => {
+    for (const q of ['cellLat=43.2&cellLon=5.375', 'cellLat=43.125&cellLon=5.3', 'cellLat=48.125&cellLon=5.375', 'cellLat=43.125&cellLon=12.375', 'cellLat=43.125', 'cellLat=abc&cellLon=5.375']) {
+      const log = newLog();
+      const res = await handleApiRequest(new Request(`http://x/api/point?lat=43.2&lon=5.25&part=history&${q}`), noaa(log));
+      assert.equal(res.status, 400, q);
+      assert.equal(res.headers.get('Cache-Control'), 'no-store', q);
+      assert.equal(log.calls.length, 0, q);
+    }
+  });
+
+  it('maille transmise de part et d’autre du méridien 0 : acceptée (longitudes −180/180 ou 0/360)', () => {
+    assert.deepEqual(parseGivenCell('48.375', '-0.125', 48.4, 0.1), { lat: 48.375, lon: 359.875 });
+    assert.deepEqual(parseGivenCell('48.375', '359.875', 48.4, 0.1), { lat: 48.375, lon: 359.875 });
+    assert.equal(parseGivenCell(null, null, 48.4, 0.1), null);
   });
 });

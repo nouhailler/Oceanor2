@@ -179,6 +179,57 @@ const ok = (name, cond, extra = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}
     await ectx.close();
   }
 
+  // PROD-04 (diagnostic du 2026-12-30) : l'historique reprend la maille de la série récente et, si la NOAA ne
+  // répond pas au premier essai, l'application retente une fois d'elle-même en le disant.
+  {
+    const hctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await hctx.addInitScript(seed);
+    const hp = await hctx.newPage();
+    hp.on('pageerror', (e) => errors.push(e.message));
+    const hist = [];
+    await hp.route('**/api/**', async (r) => {
+      const url = r.request().url();
+      if (url.includes('part=history')) {
+        hist.push(url);
+        if (hist.length === 1) {
+          await new Promise((res) => setTimeout(res, 300));
+          return r.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Délai dépassé en interrogeant la NOAA' }) });
+        }
+        await new Promise((res) => setTimeout(res, 1500));
+      }
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(url)) });
+    });
+    await hp.goto('http://localhost:3000/#/cote?lat=43.2&lon=5.25');
+    await hp.waitForSelector('text=Eau aujourd\'hui', { timeout: 15000 });
+    const retryMsg = await hp.waitForSelector('text=nouvel essai en cours', { timeout: 5000 }).then(() => true, () => false);
+    await hp.waitForSelector('text=/[0-9]+ années/', { timeout: 10000 }).catch(() => {});
+    await hp.waitForTimeout(800);
+    const histBody = await hp.textContent('main');
+    ok('Ma côte : l\'historique reprend la maille de la série récente', hist.length > 0 && hist.every((u) => u.includes('cellLat=43.125') && u.includes('cellLon=5.375')), hist[0]);
+    ok('Ma côte : historique en échec → un seul nouvel essai automatique, annoncé, puis affiché', retryMsg && hist.length === 2 && !histBody.includes('Historique indisponible'), `${hist.length} appel(s), message ${retryMsg}`);
+    await hctx.close();
+  }
+
+  // Deux échecs : pas de boucle d'essais, l'erreur réelle est affichée avec un bouton pour réessayer.
+  {
+    const fctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await fctx.addInitScript(seed);
+    const fp = await fctx.newPage();
+    fp.on('pageerror', (e) => errors.push(e.message));
+    let failures = 0;
+    await fp.route('**/api/**', (r) => {
+      const url = r.request().url();
+      if (url.includes('part=history')) { failures++; return r.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ success: false, error: 'Délai dépassé en interrogeant la NOAA' }) }); }
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(route(url)) });
+    });
+    await fp.goto('http://localhost:3000/#/cote?lat=43.2&lon=5.25');
+    await fp.waitForSelector('text=Eau aujourd\'hui', { timeout: 15000 });
+    await fp.waitForTimeout(3000);
+    const txt = await fp.textContent('main');
+    ok('Ma côte : deux échecs de l\'historique → erreur affichée, pas de troisième essai automatique', failures === 2 && txt.includes('Délai dépassé en interrogeant la NOAA') && (await fp.locator('main >> button:has-text("Réessayer")').count()) > 0, `${failures} appel(s)`);
+    await fctx.close();
+  }
+
   // Partage sur les réseaux sociaux : titre aligné et image 1200 × 630 réellement servie (pas seulement déclarée).
   {
     const sctx = await b.newContext();

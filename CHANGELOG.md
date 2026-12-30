@@ -5,6 +5,26 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [3.2.3] — 2026-12-30
+
+### Historique de Ma côte plus fiable (PROD-04)
+
+#### Diagnostic
+- En production, avec l'accord de l'utilisateur (16:24–16:27 UTC, environ 15 requêtes) : carte du jour et série récente de Nice **fonctionnelles**. L'historique depuis 1982 échouait **2 fois sur 3**, en 502 « Délai dépassé » au bout de **32 s**, soit la recherche de maille (4 × 8 s). La même recherche envoyée directement à la NOAA répondait en **moins d'une seconde**. Rapport : `reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md`.
+
+#### Corrigé
+- 🗺️ **Recherche de maille en double** : l'appel d'historique refaisait la recherche déjà faite par la série récente. Il reçoit désormais la maille (`cellLat`, `cellLon`), que le serveur vérifie : grille OISST, à moins de 2,5° du point, sinon 400 sans requête NOAA.
+- 🔁 **Nouvel essai automatique**, un seul, si l'historique échoue, avec le message « La NOAA n'a pas répondu au premier essai : nouvel essai en cours… ». Après un second échec, l'erreur réelle reste affichée avec « Réessayer ».
+
+#### Tests
+- 4 tests unitaires (`production-v31.test.ts`) et 3 contrôles navigateur (`smoke.cjs`, total 38) ; les contrôles navigateur échouent avec le code précédent.
+- Lint, 89 tests unitaires, build : OK. **Non vérifié** en production.
+
+#### Limites
+- Les requêtes d'historique peuvent encore se bloquer depuis Cloudflare (PROD-05) ; seul un relais, exclu par le gel, l'éviterait. L'historique part après la série récente, et non plus en parallèle.
+
+---
+
 ## [3.2.2] — 2026-12-30
 
 ### Mise à jour de l'application corrigée (PROD-08)
