@@ -1,0 +1,4 @@
+📌 Les valeurs visibles dans la vidéo sont celles de la NOAA du 30 décembre 2026 (relevé satellite du 29 décembre) : en ouvrant l'application aujourd'hui, vous verrez des chiffres plus récents.
+L'application : https://oceanor2.pages.dev/app
+Le code source : https://github.com/nouhailler/oceanor2
+Une question sur un écran ou un terme (anomalie, normale 1991–2020, ONI…) ? Posez-la en commentaire.

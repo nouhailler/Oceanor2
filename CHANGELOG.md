@@ -5,6 +5,35 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [Non versionné] — 2026-12-30 · tutoriel vidéo (en cours)
+
+*Branche `claude/great-carson-3xfel3`, PR #23 en brouillon. **Travail interrompu** le soir du 2026-12-30 : la vidéo finale n'est pas encore générée. Reprise : `CONTEXT.md` § 12.7.*
+
+### 🎬 Tutoriel pédagogique en français avec Video Studio v0.3.0
+Ajouté à la demande de l'utilisateur. Aucune fonctionnalité, donnée, route API ni aucun calcul de l'application n'est modifié.
+
+#### Ajouté
+- ⚙️ `video/video.config.ts` : pilote `runtime` sur `/app`, disposition bureau, `capture.deviceScaleFactor: 1`, réseau `offline`, 10 fixtures, prononciations (NOAA, ONI, CSV, adresse du site), thème Oceanor.
+- 📝 `video/scenarios/tutoriel-fr.ts` : 70 étapes, 72 narrations ; introduction, 7 chapitres (présentation, questionnaire d'accueil, interface, Ma côte à Marseille, Années, Réglages et fonctions avancées, exemple Méditerranée), conclusion avec les liens de l'application et du code source.
+- 🛰️ `video/fixtures/network/` : 10 réponses **réelles** de l'API Oceanor (NOAA), enregistrées le 2026-12-30 (20:20–20:28 UTC) depuis le serveur de développement local, rejouées à l'identique ; la vidéo le dit.
+- ✍️ `video/editorial/` : brouillons du titre, des mots-clés, du commentaire épinglé et de la publication pour YouTube (description à écrire après le rendu final).
+- 🔍 `video/outils/mesure-decalage.py` : mesure du décalage entre chaque clic enregistré et son apparition à l'image.
+- 🏷️ Attributs `data-demo-id` dans `App.tsx`, `Onboarding.tsx`, `ui/index.tsx` (prop optionnelle `demoIdPrefix` de `Segmented`) et 8 vues : repères pour le pilotage, sans effet sur le comportement.
+
+#### Modifié
+- 🧪 `tsconfig.json` : exclut `video/` (sinon `npm run lint` échoue sur l'import de `@nouhailler/video-studio`, qui n'est pas une dépendance du projet).
+- 🙈 `.gitignore` : dossiers générés par Video Studio (`video/audio/`, `video/cache/`, `video/recordings/`, `video/build/`, `video/output/`).
+
+#### Vérifié
+- `npm run lint`, `npm test` (99/99) après l'ajout des attributs ; `video-studio validate` et `audio` OK.
+- Première génération complète : MP4 H.264 1920×1080 30 i/s, AAC 48 kHz, 9 min 21 s, 144 sous-titres, 9 chapitres conformes aux règles YouTube, rapport `ok: true` ; images de chaque chapitre examinées.
+- Décalage image / événements ramené de ≈ 2 s à ≤ 0,2 s (`deviceScaleFactor: 1`, serveur de développement arrêté pendant la capture).
+
+#### Reste à faire
+- Seconde génération (≈ 10 min, deux étapes ajoutées) interrompue : à relancer, examiner, puis écrire la description YouTube et le rapport final.
+
+---
+
 ## [3.3.0] — 2026-12-30
 
 *Fusionnée sur `main` (PR #21, `2894077`) ; CI verte, déploiement Cloudflare Pages réussi ; non vérifiée en production.*
