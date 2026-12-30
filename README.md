@@ -40,6 +40,7 @@
 - [🛠️ Développement](#️-développement)
 - [✅ Tests](#-tests)
 - [☁️ Déploiement](#️-déploiement)
+- [🎬 Tutoriel vidéo (Video Studio)](#-tutoriel-vidéo-video-studio)
 - [🧊 Gel fonctionnel](#-gel-fonctionnel)
 - [📚 Documentation](#-documentation)
 - [⚠️ Avertissement](#️-avertissement)
@@ -133,7 +134,7 @@ Le statut (provisoire / définitif, en direct / copie locale) est affiché à c�
 
 ## 🚦 État actuel
 
-*Au 2026-12-30 (soir, après la v3.3.0).*
+*Au 2026-12-30 (soir, après la v3.3.0, tutoriel vidéo en cours).*
 
 | | Élément | État |
 | :---: | --- | --- |
@@ -145,6 +146,7 @@ Le statut (provisoire / définitif, en direct / copie locale) est affiché à c�
 | ⏳ | v3.2.x et v3.3.0 **en production** | **pas encore vérifiées** sur https://oceanor2.pages.dev (tests en production suspendus) |
 | ✅ | v3.1 (audit, validation, gel) | **clôturée avec réserves** — [rapport final](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md) |
 | ⚠️ | **Ma côte** en production | le **premier chargement** d'un point pas encore en cache peut échouer (trajet Cloudflare → NOAA lent ou bloqué) — PROD-04. Le 2026-12-30, l'historique échouait 2 fois sur 3 ; la v3.2.3 supprime l'étape en cause et retente une fois, sans garantie |
+| 🎬 | **Tutoriel vidéo** en français (Video Studio, PR #23 en brouillon) | scénario, fixtures et attributs `data-demo-id` poussés ; première vidéo générée et examinée (9 min 21 s) ; **version finale pas encore générée** (génération interrompue le 2026-12-30) |
 | ⚠️ | Trajet Cloudflare → NOAA | instable par moments (erreurs 522, délais dépassés) — PROD-05, externe |
 
 Les données affichées sont toujours réelles ; en cas d'échec, un message d'erreur et un bouton « Réessayer » s'affichent. 👉 Ce qu'il reste à faire, dans l'ordre : [CONTEXT.md § Feuille de route](./CONTEXT.md#10-feuille-de-route--ce-quil-reste-à-faire).
@@ -250,6 +252,45 @@ node tests/e2e/smoke.cjs
 
 ---
 
+## 🎬 Tutoriel vidéo (Video Studio)
+
+> 🚧 **En cours** (PR #23, brouillon) : la vidéo finale n'est pas encore générée. Reprise pas à pas : [CONTEXT.md § 12.7](./CONTEXT.md#127-️-reprise--tout-ce-quil-reste-à-faire-dans-lordre).
+
+Un tutoriel pédagogique en français (≈ 10 min, pour débutants) est produit avec [Video Studio](https://github.com/nouhailler/video-studio) v0.3.0, qui pilote l'application dans un navigateur, la commente avec une voix de synthèse et assemble vidéo, sous-titres et chapitres.
+
+| | Élément | Où |
+| :---: | --- | --- |
+| ⚙️ | Configuration (pilote `runtime` sur `/app`, réseau `offline`, prononciations, thème) | `video/video.config.ts` |
+| 📝 | Scénario `tutoriel-fr` : 70 étapes, introduction, 7 chapitres, conclusion | `video/scenarios/tutoriel-fr.ts` |
+| 🛰️ | Réponses **réelles** de l'API (NOAA) du 30 décembre 2026, **figées et rejouées** | `video/fixtures/network/` |
+| ✍️ | Brouillons YouTube (titre, mots-clés, commentaire, publication) | `video/editorial/` |
+| 🔍 | Contrôle du décalage image / événements | `video/outils/mesure-decalage.py` |
+| 🎞️ | Vidéo, voix, sous-titres, chapitres, rapport (générés, **non versionnés**) | `video/output/`, `video/cache/`, `video/recordings/`, `video/build/`, `video/audio/` |
+
+🎯 **Chapitres** : Présentation d'Oceanor · Le questionnaire d'accueil · Découvrir l'interface · Ma côte · Années · Réglages et fonctions avancées · Exemple pratique : la Méditerranée.
+
+Video Studio n'est **pas** une dépendance du projet (absent du `package.json`) ; `video/` est exclu de `tsconfig.json`. Les attributs `data-demo-id` ajoutés dans l'interface ne changent aucun comportement.
+
+```bash
+npm install -g github:nouhailler/video-studio#v0.3.0
+```
+
+```bash
+NODE_USE_ENV_PROXY=1 video-studio setup
+```
+
+```bash
+video-studio list && video-studio validate --scenario tutoriel-fr
+```
+
+```bash
+video-studio generate --scenario tutoriel-fr
+```
+
+> ⚠️ Aucun service externe n'est contacté pendant la capture (mode `offline`) ; le mode `refresh` (qui interroge les services réels) ne s'utilise qu'avec l'accord du responsable du projet. Fermez le serveur de développement pendant `generate` : un processeur chargé décale l'image par rapport à la voix.
+
+---
+
 ## 🧊 Gel fonctionnel
 
 Le périmètre des **données** est gelé à la v3.1.0 : 7 onglets, 8 régions, 5 périodes, 3 sources NOAA. Seules sont admises les corrections d'anomalies avec test de non-régression, les mises à jour de sécurité, les adaptations à un changement de format d'une source existante et les corrections de documentation. La v3.2.0 ajoute, **à la demande de l'utilisateur**, le questionnaire d'accueil et les profils d'affichage, et la v3.3.0 une page de présentation, sans nouvelle donnée ni nouveau calcul. Voir [CONTEXT.md § Gel fonctionnel](./CONTEXT.md#7-gel-fonctionnel).
@@ -268,6 +309,7 @@ Le périmètre des **données** est gelé à la v3.1.0 : 7 onglets, 8 régions, 
 | 🏁 [reports/final-validation-v3.1/](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md) | Validation en production et clôture v3.1, mesures de Ma côte |
 | 🩺 [reports/diagnostic-2026-12-30/](./reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md) | Diagnostic en production de Ma côte (historique en échec à 32 s) et correction v3.2.3 |
 | 🌊 [reports/landing-page/](./reports/landing-page/02_RAPPORT_FINAL.md) | Page de présentation v3.3.0 : audit préalable, architecture, tests, captures, limites |
+| 🎬 [video/](./video/scenarios/tutoriel-fr.ts) | Tutoriel vidéo Video Studio : configuration, scénario, fixtures ; état et reprise dans CONTEXT.md § 12 |
 | 🖼️ [docs/assets/landing/](./docs/assets/landing/README.md) | Provenance des images de la présentation (captures réelles, globes NASA + NOAA) |
 
 ---

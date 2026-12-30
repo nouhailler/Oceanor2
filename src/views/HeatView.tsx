@@ -30,14 +30,14 @@ export function HeatView() {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[132px]" />)}</div>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4" data-demo-id="chaleur-indicateurs">
             <Stat label={`Anomalie ${last.year}`} value={fmtSigned(last.value, 0)} unit="ZJ" tone="warm" icon={<Flame className="h-4 w-4" />} hint={`Couche 0–${effLayer} m, réf. 1955–2006`} />
             <Stat label="Accumulation" value={rate ? fmtSigned(rate.zjPerYear, 1) : '—'} unit="ZJ/an" tone="warm" icon={<Layers className="h-4 w-4" />} hint={rate ? `Tendance ${rate.fromYear}–${rate.toYear}` : undefined} />
             <Stat label="Puissance moyenne" value={rate ? fmt(rate.wattsPerM2Earth, 2) : '—'} unit="W/m²" icon={<Zap className="h-4 w-4" />} hint="Taux d'accumulation (J/s) ÷ surface du globe (5,10×10¹⁴ m²) — valeur dérivée, non mesurée" />
             <Stat label="Équivalent" value={rate ? fmt(rate.hiroshimaPerSecond, 1) : '—'} unit="/ s" icon={<Bomb className="h-4 w-4" />} hint="Équivalence pédagogique : taux (J/s) ÷ 6,3×10¹³ J (≈ 15 kt TNT) — non mesurée" />
           </section>
 
-          <Card>
+          <Card data-demo-id="chaleur-graphique">
             <CardHeader
               title="Contenu thermique de l'océan mondial"
               subtitle="Anomalie annuelle en zettajoules (1 ZJ = 10²¹ J), avec l'erreur standard en zone ombrée"

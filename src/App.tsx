@@ -149,10 +149,11 @@ function Shell() {
             <span className="text-lg font-semibold tracking-tight text-ink">Oceanor</span>
           </button>
 
-          <nav className="no-scrollbar ml-4 hidden flex-1 items-center gap-1 overflow-x-auto md:flex">
+          <nav data-demo-id="onglets" className="no-scrollbar ml-4 hidden flex-1 items-center gap-1 overflow-x-auto md:flex">
             {navViews.map((v) => (
               <button
                 key={v.id}
+                data-demo-id={`onglet-${v.id}`}
                 onClick={() => navigate(v.id)}
                 className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
                   route.view === v.id ? 'bg-surface-2 text-ink' : 'text-ink-3 hover:text-ink'
@@ -183,6 +184,7 @@ function Shell() {
               </button>
             )}
             <button
+              data-demo-id="bouton-reglages"
               onClick={() => navigate('settings')}
               className={`grid h-9 w-9 place-items-center rounded-xl border border-line text-ink-2 hover:text-ink ${route.view === 'settings' ? 'bg-surface-2 text-ink' : 'bg-surface'}`}
               aria-label="Réglages et profil"
@@ -190,7 +192,7 @@ function Shell() {
             >
               <Settings className="h-4 w-4" />
             </button>
-            <button onClick={toggleTheme} className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-surface text-ink-2 hover:text-ink" aria-label="Changer de thème">
+            <button data-demo-id="bouton-theme" onClick={toggleTheme} className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-surface text-ink-2 hover:text-ink" aria-label="Changer de thème">
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>

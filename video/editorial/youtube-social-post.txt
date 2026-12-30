@@ -1,0 +1,9 @@
+🌊 Nouveau tutoriel : bien débuter avec Oceanor, l'application web qui montre l'état de l'océan à partir des seules données de la NOAA.
+
+En 10 minutes : le questionnaire d'accueil, la carte des anomalies du jour, la température de l'eau à Marseille depuis 1982, les bandes du réchauffement et un exemple complet sur la Méditerranée.
+
+Données de la vidéo : NOAA, 30 décembre 2026. Application éducative, gratuite, sans compte.
+▶️ [lien de la vidéo]
+🔗 https://oceanor2.pages.dev/app
+
+#Oceanor #Océan #NOAA

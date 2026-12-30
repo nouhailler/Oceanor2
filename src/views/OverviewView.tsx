@@ -39,7 +39,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
   return (
     <div className="space-y-6">
       {/* HERO */}
-      <section className="pt-2">
+      <section className="pt-2" data-demo-id="aujourdhui-titre">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="accent">
             <span className="live-dot h-1.5 w-1.5 rounded-full bg-current" /> Observation satellite
@@ -70,7 +70,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
       </section>
 
       {/* KPIs */}
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4" data-demo-id="aujourdhui-indicateurs">
         {stats ? (
           <>
             <Stat
@@ -97,7 +97,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
       </section>
 
       {/* MAP */}
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden" data-demo-id="carte-du-jour">
         <CardHeader
           icon={<Globe2 className="h-4 w-4" />}
           title="Carte mondiale du jour"
@@ -106,6 +106,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
             <div className="flex items-center gap-3">
               <SourceTag origin={mapState.origin} fetchedAt={mapState.fetchedAt} source={map?.source} dataset={map?.dataset} />
               <Segmented
+                demoIdPrefix="carte-mode"
                 size="sm"
                 value={mode}
                 onChange={setMode}
@@ -157,7 +158,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
       <div className="grid gap-6 lg:grid-cols-5">
         {/* RANKING */}
         {show('overview.ranking') && (
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-3" data-demo-id="classement-bassins">
           <CardHeader title="Classement des bassins" subtitle="Anomalie moyenne du dernier jour de la carte (grille 2°, flux le plus récent). Peut différer légèrement des séries de l'onglet Explorer (flux définitif, autre date et autre maille)." />
           <div className="space-y-1 p-3 sm:p-4">
             {ranking.length
@@ -167,6 +168,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
                   return (
                     <button
                       key={z.id}
+                      data-demo-id={`classement-${z.id}`}
                       onClick={() => navigate('explorer', { zone: z.id })}
                       className="group grid w-full grid-cols-[22px_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2 sm:grid-cols-[22px_180px_1fr_auto]"
                     >
@@ -266,7 +268,7 @@ export function OverviewView({ mapState, navigate }: { mapState: ApiState<MapRes
           )}
 
           {show('view.point') && (
-          <button onClick={() => navigate('point')} className="card flex w-full items-center gap-4 p-5 text-left transition-transform hover:-translate-y-0.5">
+          <button data-demo-id="raccourci-ma-cote" onClick={() => navigate('point')} className="card flex w-full items-center gap-4 p-5 text-left transition-transform hover:-translate-y-0.5">
             <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white">
               <MapPin className="h-5 w-5" />
             </div>

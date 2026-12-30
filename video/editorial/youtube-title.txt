@@ -1,0 +1,6 @@
+Titre principal :
+Oceanor : lire l'état de l'océan avec les données NOAA – tutoriel pour débuter
+
+Variantes :
+1. Tutoriel Oceanor : température de l'eau, anomalies et El Niño pas à pas
+2. Découvrir Oceanor en 10 minutes : l'océan du jour, votre côte et le réchauffement depuis 1982

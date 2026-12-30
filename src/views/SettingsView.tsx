@@ -26,7 +26,7 @@ export function SettingsView({ onRestartOnboarding }: { onRestartOnboarding: () 
         Un profil masque les parties de l'application dont vous n'avez pas besoin. Les données et les calculs restent les mêmes ; tout peut être réaffiché ici. Ces réglages sont enregistrés sur cet appareil uniquement.
       </SectionTitle>
 
-      <Card>
+      <Card data-demo-id="reglages-profil-actuel">
         <CardHeader
           icon={<UserRound className="h-4 w-4" />}
           title={
@@ -37,16 +37,16 @@ export function SettingsView({ onRestartOnboarding }: { onRestartOnboarding: () 
           subtitle={adjusted ? `${current.description} Vous avez modifié les éléments masqués de ce profil.` : current.description}
         />
         <div className="flex flex-wrap gap-2 px-5 pb-5 pt-4 sm:px-6">
-          <button className="btn btn-primary" onClick={() => save({ ...FULL_STATE })} disabled={state.hidden.length === 0}>
+          <button data-demo-id="reglages-tout-afficher" className="btn btn-primary" onClick={() => save({ ...FULL_STATE })} disabled={state.hidden.length === 0}>
             <Eye className="h-4 w-4" /> Tout afficher
           </button>
-          <button className="btn btn-ghost" onClick={onRestartOnboarding}>
+          <button data-demo-id="reglages-refaire-questionnaire" className="btn btn-ghost" onClick={onRestartOnboarding}>
             <RotateCcw className="h-4 w-4" /> Refaire le questionnaire
           </button>
         </div>
       </Card>
 
-      <Card>
+      <Card data-demo-id="reglages-profils">
         <CardHeader icon={<ListChecks className="h-4 w-4" />} title="Changer de profil" subtitle="Le profil choisi remplace les éléments masqués actuels." />
         <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3" role="radiogroup" aria-label="Profil">
           {PROFILES.map((p) => {
@@ -69,7 +69,7 @@ export function SettingsView({ onRestartOnboarding }: { onRestartOnboarding: () 
         </div>
       </Card>
 
-      <Card>
+      <Card data-demo-id="reglages-parties">
         <CardHeader title="Afficher ou masquer chaque partie" subtitle="La carte et les indicateurs du jour, ainsi que ces réglages, restent toujours affichés." />
         <div className="grid grid-cols-1 gap-x-8 p-5 sm:p-6 lg:grid-cols-2">
           {groups.map((g) => (

@@ -1,4 +1,4 @@
-# 🧭 CONTEXT — Référence, historique et feuille de route d'Oceanor (v3.3)
+# 🧭 CONTEXT — Référence, historique et feuille de route d'Oceanor (v3.3 + tutoriel vidéo)
 
 > **À lire en premier par toute personne (ou tout agent) qui reprend le projet.** Ce document décrit l'état **réel** du code à la version 3.3.0 (v3.1.0 + questionnaire d'accueil et profils d'affichage + page de présentation sur `/`, application sur `/app`), **tout ce qui a été fait** jusqu'ici (§ 9) et **tout ce qu'il reste à faire** (§ 10), avec les règles de travail en vigueur (§ 11). Les méthodes sont détaillées dans [`docs/METHODOLOGIE_SCIENTIFIQUE.md`](docs/METHODOLOGIE_SCIENTIFIQUE.md) ; l'audit et ses preuves dans [`reports/audit-v3.1/`](reports/audit-v3.1/). Les composants des versions 2.x (menu hamburger, visite guidée, modales, graphique Canvas, générateur climatologique de secours) **n'existent plus** depuis la v3.0.
 
@@ -210,6 +210,13 @@ Demande : « landing page immersive et scientifique » « OCEANOR — Ocean Scie
 - `public/sw.js`, l'API, les sources et les calculs ne sont pas modifiés.
 - Fusion en rebase sur `main` à la demande de l'utilisateur (2026-12-30, 18:35 UTC) ; CI verte et déploiement Cloudflare Pages réussi sur `main`. Le contenu servi en production n'a pas été contrôlé.
 
+### Tutoriel vidéo (Video Studio) — 2026-12-30 · PR #23 (brouillon, **en cours**)
+Demande : préparer, si Video Studio peut réellement piloter l'application, un tutoriel pédagogique en français d'environ 10 minutes pour débutants, avec sous-titres, chapitres et éléments éditoriaux YouTube. Sans ajouter de fonctionnalité à Video Studio, sans inventer de commande, sans toucher aux données réelles. Tout le détail et la reprise : **§ 12**.
+- Video Studio v0.3.0 installé globalement (accord de l'utilisateur), voix Piper `fr-siwis`, pilote `runtime` compatible avec Oceanor.
+- Attributs `data-demo-id` ajoutés dans 11 fichiers de `src/` (aucune logique modifiée), `tsconfig.json` exclut `video/`, `.gitignore` ignore les dossiers générés.
+- Scénario `tutoriel-fr` (70 étapes, 8 chapitres + introduction et conclusion) et 10 fixtures : réponses **réelles** de l'API Oceanor (NOAA), enregistrées le 2026-12-30 depuis le serveur de développement, rejouées en mode `offline`.
+- Une première vidéo complète a été générée et examinée (9 min 21 s) ; une seconde génération (≈ 10 min) a été **interrompue** le soir du 2026-12-30 à la demande de l'utilisateur (extinction de la machine). **La vidéo finale n'existe pas encore.**
+
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
 - Un code HTTP 200 ne suffit pas : contrôler le contenu et la structure des réponses.
@@ -218,7 +225,10 @@ Demande : « landing page immersive et scientifique » « OCEANOR — Ocean Scie
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-30 (soir)** : sur `main`, **v3.3.0** (`2894077`, PR #21 : page de présentation sur `/`, application sur `/app`), après la v3.2.3 (PR #19 : historique de Ma côte plus fiable, après diagnostic en production) et la v3.2.2 (PR #18, correctif PROD-08 de la mise à jour PWA) ; CI verte ; déploiement Cloudflare de la v3.3.0 réussi ; v3.2.2, v3.2.3 et v3.3.0 **non vérifiées en production** (seule la présence de la 3.2.2 a été constatée pendant le diagnostic). Aucune PR ouverte. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-30 (soir)** : sur `main`, **v3.3.0** (`2894077`, PR #21 : page de présentation sur `/`, application sur `/app`), après la v3.2.3 (PR #19 : historique de Ma côte plus fiable, après diagnostic en production) et la v3.2.2 (PR #18, correctif PROD-08 de la mise à jour PWA) ; CI verte ; déploiement Cloudflare de la v3.3.0 réussi ; v3.2.2, v3.2.3 et v3.3.0 **non vérifiées en production** (seule la présence de la 3.2.2 a été constatée pendant le diagnostic). PR ouverte : **#23** (tutoriel vidéo, brouillon, en cours, voir § 12). La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+
+### 🎬 Priorité 0 — Terminer le tutoriel vidéo (PR #23, en cours)
+Reprise pas à pas : **§ 12.7**. En résumé : réinstaller Video Studio, relancer `video-studio generate --scenario tutoriel-fr`, vérifier la vidéo, écrire la description YouTube, compléter le rapport final.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
@@ -302,3 +312,80 @@ Fixées par l'utilisateur et toujours applicables :
 - 📦 Pas de nouvelle source de données ; pas de changement arbitraire de dépendances.
 - 🔀 Ne fusionner une PR qu'à la demande de l'utilisateur, et jamais si les contrôles révèlent un problème bloquant.
 - ⏸️ Tests contre la production et la NOAA suspendus depuis le 2026-12-21 : demander l'accord avant de reprendre.
+
+## 12. 🎬 Tutoriel vidéo avec Video Studio (en cours au 2026-12-30)
+
+### 12.1 Demande de l'utilisateur
+Analyser le dépôt et, **si Video Studio peut réellement piloter l'application**, préparer un tutoriel pédagogique en français d'environ 10 minutes pour débutants, ainsi que ses sous-titres, chapitres et éléments éditoriaux YouTube. Contraintes fixées (toutes toujours valables) :
+- 🧰 Ne rien ajouter à Video Studio ; n'inventer ni commande, ni API, ni comportement ; propriétés de scénario documentées seulement ; pas de `navigate` par `url` si le routeur ne le gère pas.
+- 🔐 Données fictives ou réelles figées, non personnelles ; aucun secret lu, filmé ou publié ; aucune action destructive, aucun achat, envoi réel, changement de compte ; ne pas désactiver de protection de l'application.
+- 🌐 Éviter les services externes ; une fixture doit être présentée comme telle, jamais comme une fonction réelle. **Mode `refresh` uniquement avec l'accord de l'utilisateur** (il contacte des services externes et met à jour le HAR).
+- 📦 Demander l'accord avant toute installation qui télécharge des composants (accord donné le 2026-12-30 : « Installer Video Studio ») ; **ne pas ajouter Video Studio au `package.json`**.
+- 🧾 Ne jamais prétendre qu'une synthèse, une vidéo ou une vérification a eu lieu si ce n'est pas le cas ; si la vidéo ne peut pas être examinée, la déclarer non vérifiée.
+- 📑 Commandes à lancer dans l'ordre : `video-studio list`, `video-studio validate --scenario tutoriel-fr`, `video-studio generate --scenario tutoriel-fr`.
+- ⏱️ Chapitres YouTube, à vérifier **après le rendu final** : premier à 00:00, au moins 3, aucun après la fin, chaque intervalle ≥ 10 s. Si une règle échoue : modifier le scénario et régénérer, **jamais** les horaires à la main. Titres de chapitre conformes aux séquences réelles.
+- 👀 Examiner réellement la vidéo finale (début, transitions, images de chaque chapitre, fin) ; corriger tout défaut et régénérer avant de livrer.
+- 🔗 Description YouTube : uniquement des liens vérifiés, et la mention que les données de démonstration sont figées et rejouées.
+- 📦 Livrables attendus, seulement s'ils sont réellement produits : `video/video.config.ts`, `video/scenarios/tutoriel-fr.ts`, narration et WAV par phrase (`video/cache/tts/`), et dans `video/output/` : `tutoriel-fr.mp4`, `.srt`, `.vtt`, `.chapters.txt`, `.report.json`, `youtube-title.txt`, `youtube-description.txt`, `youtube-tags.txt`, `youtube-comment.txt`, `youtube-social-post.txt`. Rapport final en trois parties : « Implémenté et vérifié », « Implémenté mais non vérifié », « Non implémenté / bloqué ».
+
+### 12.2 Compatibilité constatée
+- Oceanor est une application web : le pilote **`runtime`** de Video Studio convient (étapes `navigate`, `click`, `type`, `highlight`, `scroll`, `narrate`, `wait` sur des attributs `data-demo-id`).
+- Le routeur d'Oceanor n'écoute que `hashchange` ; le `navigate` par `url` de Video Studio fait `pushState` + `popstate` et **ne fonctionnerait pas** : chaque changement de vue du scénario est un **clic** sur un onglet.
+- L'application est sur `/app` (la racine est la présentation) : `driver.url: '/app'`.
+- Les routes `/api/*` ne sont servies qu'en développement (middleware Vite) ou par Cloudflare : le serveur statique de Video Studio ne les sert pas, d'où les **fixtures** (§ 12.4).
+- La validation statique de Video Studio reconnaît `data-demo-id="x"`, `data-demo-id={`prefix-${…}`}` et `demoIdPrefix="x"`, mais **pas** une prop `demoId={`…`}` : d'où `'data-demo-id'` passé tel quel à `PlaceRow` et `Choice`.
+
+### 12.3 Ce qui est dans le dépôt (commit `d4a913a` et suivant, branche `claude/great-carson-3xfel3`)
+| Fichier | Contenu |
+| --- | --- |
+| `src/App.tsx`, `src/components/Onboarding.tsx`, `src/components/ui/index.tsx`, `src/views/{Overview,Explorer,Point,Climate,Settings,Learn,Enso,Heat}View.tsx` | Attributs `data-demo-id` seulement (onglets, indicateurs, graphiques, questionnaire, glossaire…). `Segmented` gagne une prop optionnelle `demoIdPrefix`. **Aucune logique modifiée.** |
+| `tsconfig.json` | `"exclude": ["node_modules", "dist", "video"]` : sans cela `npm run lint` (CI) échoue sur l'import de `@nouhailler/video-studio`, qui n'est pas une dépendance du projet |
+| `.gitignore` | Ajouté par `video-studio init` : `video/audio/`, `video/cache/`, `video/recordings/`, `video/build/`, `video/output/` |
+| `video/video.config.ts` | Pilote runtime sur `/app`, disposition `desktop`, `capture.deviceScaleFactor: 1`, réseau `offline` + 10 fixtures, prononciations (NOAA → « Noa », ONI → « O N I », CSV → « C S V », oceanor2.pages.dev), thème (logo, couleurs `#38bdf8`) |
+| `video/scenarios/tutoriel-fr.ts` | Scénario `tutoriel-fr` : 70 étapes, 72 narrations, horloge `2026-12-30T21:30:00+01:00` (Europe/Paris), carte d'introduction et de conclusion (liens `https://oceanor2.pages.dev/app` et `https://github.com/nouhailler/oceanor2`) |
+| `video/fixtures/network/*.json` | 10 réponses **réelles** de l'API (`success: true`), enregistrées le 2026-12-30 entre 20:20 et 20:28 UTC depuis `npx vite --port 3000` : `map` (relevé du 2026-12-29), `enso`, `ohc`, `point-marseille` (`lat=43.20&lon=5.25`), `point-marseille-history` (`cellLat=43.125&cellLon=5.125`), `data-{global-1year, global-all, mediterranean-1year, mediterranean-5years, mediterranean-all}` |
+| `video/editorial/youtube-{title,tags,comment,social-post}.txt` | **Brouillons** des éléments YouTube (à recopier dans `video/output/` une fois la vidéo finale validée). `youtube-description.txt` **pas encore écrit** : il attend les horaires réels des chapitres |
+| `video/outils/mesure-decalage.py` | Script de contrôle : décalage entre chaque clic enregistré et son apparition à l'image |
+
+### 12.4 Données montrées dans la vidéo
+- Réponses réelles NOAA du **30 décembre 2026**, figées et rejouées à l'identique (dit dans la narration de la présentation et à écrire dans la description YouTube).
+- Seule requête externe pendant la capture : Google Fonts (bloquée en mode `offline`, remplacée par une police système). Aucun appel à la production ni à la NOAA pendant les captures.
+- Chiffres annoncés par la voix, tous vérifiés à l'écran : anomalie mondiale +0,94 °C, 74 % de la surface plus chaude ; Marseille 15,0 °C, +1,5 °C, maximum à cette date 15,5 °C en 2022, tendance +0,46 °C/déc. ; Années : +0,19 °C/déc., 2026 première sur 39, top 10 composé d'années postérieures à 2014 ; Explorer global 1 an : +0,93 °C, 97 % ; ONI SON 2026 : 2,7 °C, très fort ; chaleur 0–2000 m : +224 ZJ entre 2005 et 2025 ; Méditerranée : 0,89 °C au classement, sur 5 ans +1,39 °C et +1,72 °C/déc.
+
+### 12.5 Chapitres (séquences réelles du scénario)
+Introduction · Présentation d'Oceanor · Le questionnaire d'accueil (réponses : curiosité, niveau débutant, aucun terme, eau près de chez soi + réchauffement, connaissances → profil « Découverte ») · Découvrir l'interface · Ma côte : l'eau près de chez vous (Marseille) · Années : le réchauffement depuis 1982 · Réglages et fonctions avancées (Tout afficher, Explorer, El Niño, Chaleur ; Partager et CSV seulement mis en évidence, jamais cliqués) · Exemple pratique : la Méditerranée · Conclusion.
+
+### 12.6 Ce qui a été fait et vérifié le 2026-12-30
+- ✅ `npm run lint` et `npm test` (99/99) après l'ajout des attributs ; lint à nouveau après la modification de `tsconfig.json`. **À relancer** sur le dernier commit (la CI de la PR #23 le fait aussi).
+- ✅ `video-studio setup` : voix `fr-siwis`, `fr-tom`, `en-alba`, navigateur de rendu. Il a fallu autoriser dans l'environnement réseau `huggingface.co`, `us.aws.cdn.hf.co`, `cas-bridge.xethub.hf.co`, `cdn-lfs.hf.co`, `cdn.playwright.dev`, `playwright.download.prss.microsoft.com`, `remotion.media`, et lancer `NODE_USE_ENV_PROXY=1 video-studio setup` (le téléchargeur de Remotion ignore sinon le proxy).
+- ✅ `video-studio list`, `validate` (OK, 70 étapes), `audio` (OK, voix 8 min 39 s).
+- ✅ **Première génération complète** (`generate`, 68 étapes) : MP4 H.264 1920×1080 30 i/s, AAC 48 kHz stéréo, **561,0 s (9 min 21 s)**, 144 sous-titres (≤ 42 caractères par ligne, 2 lignes au plus, horaires cohérents), 9 chapitres conformes aux règles YouTube (00:00 Introduction, 00:14, 01:06, 02:33, 03:42, 04:43, 05:26, 07:29, 08:59 Conclusion). Rapport `ok: true`, volume moyen −19,9 dB. Images examinées : introduction, chaque chapitre, transitions, conclusion : correctes.
+- ✅ **Défaut corrigé** : dans une capture précédente, l'image prenait jusqu'à 2 s de retard sur les événements dans la seconde moitié (rendu logiciel trop lourd dans le conteneur à 4 processeurs, avec le serveur de développement actif). Correctif : `capture.deviceScaleFactor: 1` (le screencast est de toute façon en pixels CSS 1440×900) et arrêt du serveur de développement pendant la capture. Décalage mesuré ensuite : **≤ 0,2 s** sur toute la vidéo (`video/outils/mesure-decalage.py`).
+- ✅ Liens vérifiés (HTTP 200) : https://oceanor2.pages.dev, https://oceanor2.pages.dev/app, https://github.com/nouhailler/oceanor2.
+- ✏️ Vidéo jugée un peu courte (9 min 21 s pour ≈ 10 min) : 2 étapes ajoutées (recul à Marseille, chiffres Méditerranée sur 5 ans) et la phrase sur les périodes d'Explorer reformulée ; narration de « Adopter ce profil » raccourcie (la mention « les réponses restent sur cet appareil » a été déplacée dans la présentation du questionnaire). Validation OK, voix synthétisée (3 phrases nouvelles).
+- ⏹️ **Seconde génération interrompue** à l'étape 39/70 de l'enregistrement, à la demande de l'utilisateur (extinction de la machine). Rien de cette génération n'est utilisable.
+
+### 12.7 ▶️ Reprise : tout ce qu'il reste à faire, dans l'ordre
+Le conteneur cloud est éphémère : demain, **rien de ce qui est hors du dépôt n'existera plus** (Video Studio, voix, cache, vidéos, `node_modules`).
+1. **Réinstaller** (avec l'accord déjà donné ; à reconfirmer si l'environnement a changé) :
+   - `npm ci --legacy-peer-deps`
+   - `npm install -g github:nouhailler/video-studio#v0.3.0`
+   - `NODE_USE_ENV_PROXY=1 video-studio setup` (hôtes réseau du § 12.6 nécessaires ; s'ils ne sont plus autorisés, les redemander).
+2. **Ne pas lancer** `npm run dev` ni rien de lourd pendant `generate` (le décalage image/voix revient sinon).
+3. Lancer dans l'ordre : `video-studio list`, `video-studio validate --scenario tutoriel-fr`, `video-studio generate --scenario tutoriel-fr` (≈ 11 min d'enregistrement + ≈ 30 min de rendu dans le conteneur). Lire toute erreur.
+4. Contrôler `video/output/tutoriel-fr.report.json` (`ok: true`) et le MP4 avec `ffprobe` : H.264 1920×1080 à 30 i/s, AAC, **durée visée 9 min 30 – 10 min 30**.
+5. Mesurer le décalage : `python3 video/outils/mesure-decalage.py video/recordings/tutoriel-fr/capture.json video/recordings/tutoriel-fr/screen.mp4` (attendu ≤ 0,3 s).
+6. **Examiner la vidéo finale** : début, transitions, au moins une image par chapitre (dont les deux nouvelles étapes : 15,5 °C / 2022 / +0,46, et +1,39 / +1,72), fin ; relire le SRT et le VTT.
+7. Vérifier `tutoriel-fr.chapters.txt` contre les règles YouTube (§ 12.1). Si une règle échoue : corriger le scénario et régénérer, sans retoucher les horaires.
+8. Écrire `video/output/youtube-description.txt` : présentation, chapitres **copiés du `.chapters.txt` final**, liens vérifiés (https://oceanor2.pages.dev, https://oceanor2.pages.dev/app, https://github.com/nouhailler/oceanor2), mention « données réelles de la NOAA du 30 décembre 2026, enregistrées puis rejouées à l'identique (figées) », caractère éducatif (pas pour décider d'une sortie en mer).
+9. Copier `video/editorial/*.txt` dans `video/output/` et les relire contre la vidéo finale (titre ≤ 100 caractères, liens, chiffres).
+10. Relancer `npm run lint && npm test && npm run build` ; vérifier que la CI de la PR #23 est verte.
+11. Décider avec l'utilisateur si les petits fichiers texte de `video/output/` (SRT, VTT, chapitres, rapport, textes YouTube) doivent être versionnés (le dossier est ignoré par git ; le MP4 de ≈ 57 Mo ne doit pas l'être).
+12. Mettre à jour README, CONTEXT (§ 9, § 10, § 12) et CHANGELOG ; commit, push sur `claude/great-carson-3xfel3`, description de la PR #23 complétée.
+13. Rapport final en français, en trois parties (« Implémenté et vérifié », « Implémenté mais non vérifié », « Non implémenté / bloqué »), avec la liste des fichiers et des commandes réellement exécutées.
+
+### 12.8 Limites connues du tutoriel
+- Après un clic qui change la mise en page, le cadre de mise en évidence peut rester un instant à l'ancienne position (comportement de Video Studio, non modifiable ici).
+- Police système à la place de Plus Jakarta Sans (Google Fonts bloqué en mode `offline`).
+- Les valeurs datent du 30 décembre 2026 : l'application réelle affichera des chiffres plus récents (dit dans la vidéo et dans le commentaire épinglé).
+- Rendu lent dans le conteneur cloud (≈ 30 min pour 9 min 21 s de vidéo).

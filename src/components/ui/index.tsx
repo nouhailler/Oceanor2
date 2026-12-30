@@ -58,12 +58,14 @@ export function Stat({
   );
 }
 
-export function Segmented<T extends string>({ options, value, onChange, size = 'md' }: { options: { id: T; label: React.ReactNode }[]; value: T; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
+/** `demoIdPrefix` : repères des tutoriels vidéo (`data-demo-id="<préfixe>-<id>"`), sans effet sur le comportement. */
+export function Segmented<T extends string>({ options, value, onChange, size = 'md', demoIdPrefix }: { options: { id: T; label: React.ReactNode }[]; value: T; onChange: (v: T) => void; size?: 'sm' | 'md'; demoIdPrefix?: string }) {
   return (
     <div className="inline-flex rounded-xl border border-line bg-surface-2 p-1">
       {options.map((o) => (
         <button
           key={o.id}
+          data-demo-id={demoIdPrefix ? `${demoIdPrefix}-${o.id}` : undefined}
           onClick={() => onChange(o.id)}
           className={`rounded-lg font-medium transition-all ${size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-[13px]'} ${
             value === o.id ? 'bg-surface text-ink shadow-sm ring-1 ring-line' : 'text-ink-3 hover:text-ink'

@@ -148,7 +148,7 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
           )}
         </div>
 
-        <div key={step} className="card animate-rise p-5 sm:p-8">
+        <div key={step} data-demo-id={`onb-etape-${step}`} className="card animate-rise p-5 sm:p-8">
           {step === 'welcome' && (
             <Intro titleRef={titleRef} />
           )}
@@ -156,7 +156,7 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
           {step === 'activity' && (
             <Question titleRef={titleRef} n={1} title="Quelle est votre activité ?" hint="Celle qui vous amène sur Oceanor.">
               {ACTIVITIES.map((o) => (
-                <Choice key={o.id} active={a.activity === o.id} onClick={() => setA({ ...a, activity: o.id })} label={o.label} hint={o.hint} />
+                <Choice key={o.id} data-demo-id={`onb-activite-${o.id}`} active={a.activity === o.id} onClick={() => setA({ ...a, activity: o.id })} label={o.label} hint={o.hint} />
               ))}
             </Question>
           )}
@@ -164,7 +164,7 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
           {step === 'level' && (
             <Question titleRef={titleRef} n={2} title="Connaissez-vous bien l'océan et le climat ?">
               {LEVELS.map((o) => (
-                <Choice key={o.id} active={a.level === o.id} onClick={() => setA({ ...a, level: o.id })} label={o.label} hint={o.hint} />
+                <Choice key={o.id} data-demo-id={`onb-niveau-${o.id}`} active={a.level === o.id} onClick={() => setA({ ...a, level: o.id })} label={o.label} hint={o.hint} />
               ))}
             </Question>
           )}
@@ -188,7 +188,7 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
             <Question titleRef={titleRef} n={4} title="Qu'attendez-vous d'Oceanor ?" hint="Plusieurs réponses possibles.">
               {GOALS.map((o) => {
                 const on = a.goals.includes(o.id);
-                return <Choice key={o.id} multi active={on} onClick={() => setA({ ...a, goals: on ? a.goals.filter((g) => g !== o.id) : [...a.goals, o.id] })} label={o.label} />;
+                return <Choice key={o.id} data-demo-id={`onb-attente-${o.id}`} multi active={on} onClick={() => setA({ ...a, goals: on ? a.goals.filter((g) => g !== o.id) : [...a.goals, o.id] })} label={o.label} />;
               })}
             </Question>
           )}
@@ -196,7 +196,7 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
           {step === 'improve' && (
             <Question titleRef={titleRef} n={5} title="Que souhaitez-vous améliorer grâce à l'application ?">
               {IMPROVEMENTS.map((o) => (
-                <Choice key={o.id} active={a.improvement === o.id} onClick={() => setA({ ...a, improvement: o.id })} label={o.label} />
+                <Choice key={o.id} data-demo-id={`onb-ameliorer-${o.id}`} active={a.improvement === o.id} onClick={() => setA({ ...a, improvement: o.id })} label={o.label} />
               ))}
             </Question>
           )}
@@ -247,12 +247,12 @@ export function Onboarding({ onDone, onClose, closable }: { onDone: (s: ProfileS
               <button className="btn btn-ghost" onClick={skip}>
                 <Eye className="h-4 w-4" /> Tout afficher
               </button>
-              <button className="btn btn-primary" onClick={() => onDone(chosen)}>
+              <button data-demo-id="onb-adopter" className="btn btn-primary" onClick={() => onDone(chosen)}>
                 <Check className="h-4 w-4" /> Adopter ce profil
               </button>
             </div>
           ) : (
-            <button className="btn btn-primary" disabled={!canNext} onClick={() => go(1)}>
+            <button data-demo-id="onb-suivant" className="btn btn-primary" disabled={!canNext} onClick={() => go(1)}>
               {step === 'welcome' ? 'Commencer' : step === 'useful' ? 'Voir mon profil' : 'Continuer'} <ArrowRight className="h-4 w-4" />
             </button>
           )}
@@ -294,9 +294,10 @@ function Question({ titleRef, n, title, hint, children }: { titleRef: React.RefO
   );
 }
 
-function Choice({ active, onClick, label, hint, multi = false }: { active: boolean; onClick: () => void; label: string; hint?: string; multi?: boolean }) {
+function Choice({ active, onClick, label, hint, multi = false, 'data-demo-id': demoId }: { active: boolean; onClick: () => void; label: string; hint?: string; multi?: boolean; 'data-demo-id'?: string }) {
   return (
     <button
+      data-demo-id={demoId}
       onClick={onClick}
       role={multi ? 'checkbox' : 'radio'}
       aria-checked={active}
