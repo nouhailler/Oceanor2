@@ -110,6 +110,7 @@ Toute nouvelle source, région, vue ou indicateur relève d'une version majeure 
 - Une région se définit **à deux endroits** (`src/services/zones.ts` et `API_ZONES` dans `server/oceanApi.ts`) ; le test `audit-v31` vérifie leur égalité.
 - Une nouvelle partie masquable s'ajoute dans `FEATURES` (`src/lib/profiles.ts`), puis dans la vue avec `useProfile().show(id)`. Les tests `profiles` vérifient que profils et réponses ne visent que des parties connues.
 - Version : `package.json`, `package-lock.json` (2 lignes en tête), `src/hooks/useAppUpdater.ts` (`APP_CURRENT_VERSION`) et `public/version.json` (lu par la notification de mise à jour).
+- Service worker (`public/sw.js`) : la page HTML est demandée **au réseau d'abord** (cache seulement hors ligne) ; ne jamais la repasser en cache d'abord, sinon « Mettre à jour maintenant » recharge l'ancienne version (PROD-08). Changer `CACHE_VERSION` à chaque modification du fichier. L'API n'est jamais mise en cache par le service worker.
 - Image de partage (`og:image`, `twitter:image`) : `public/og-image.jpg`, 1200 × 630, **fixe** (aucun chiffre du jour, pour ne jamais présenter une donnée périmée comme actuelle). Source `docs/assets/og-image.html`, régénération `node docs/assets/og-image.cjs`. Les balises de partage de `index.html` donnent des adresses **absolues** vers `https://oceanor2.pages.dev` : à changer si le domaine change.
 - Vérification : `npm run lint && npm test && npm run build` ; parcours navigateur (API simulée) : `npm run dev` puis `node tests/e2e/smoke.cjs` (voir l'en-tête du script).
 - Fusion des PR : rebase sur `main` (historique linéaire). Une PR n'est fusionnée qu'à la demande explicite de l'utilisateur.
@@ -174,6 +175,13 @@ Question de l'utilisateur : « Est ce que Oceanor a une landing page ? » Répon
 - Version inchangée (3.2.1) : rien ne change dans l'application elle-même.
 
 
+### v3.2.2 — 2026-12-30 · PROD-08
+Signalement de l'utilisateur (capture d'écran) : le bandeau « Mise à jour Oceanor disponible ! » revenait en permanence, même après « Mettre à jour maintenant ».
+- **Cause** (reproduite en local avec le vrai service worker, 3.2.0 → 3.2.1) : `public/sw.js` servait la page HTML depuis son cache (*stale-while-revalidate*). Le rechargement réaffichait l'ancienne page, donc l'ancien bundle et l'ancien `APP_CURRENT_VERSION`, qui annonçait de nouveau la mise à jour. Il fallait plusieurs clics avant que le cache soit rafraîchi.
+- **Correctif** : navigation **réseau d'abord**, cache seulement hors ligne ; `CACHE_VERSION` `oceanor-v7` (l'activation purge les anciens caches). Rien d'autre ne change.
+- **Test** : `tests/e2e/sw-update.cjs` (4 contrôles). Sans le correctif : après un clic, l'ancien bundle reste chargé et le bandeau revient. Avec : un clic suffit, de 3.2.0 comme de 3.2.1 vers 3.2.2, et l'application s'ouvre hors ligne.
+- **Non vérifié** en production ni sur un appareil réel. Les utilisateurs en 3.2.1 verront le bandeau une dernière fois : leur ancien service worker sert encore l'ancienne page au premier chargement, le nouveau prend la main au clic.
+
 ### Leçons retenues
 - Un test local ne prouve rien en production : PR #6 passait en local et échouait sur Cloudflare (limite de 6 connexions).
 - Un code HTTP 200 ne suffit pas : contrôler le contenu et la structure des réponses.
@@ -182,7 +190,7 @@ Question de l'utilisateur : « Est ce que Oceanor a une landing page ? » Répon
 
 ## 10. Feuille de route — ce qu'il reste à faire
 
-État au **2026-12-28** : **v3.2.1** sur `main` (`18d5624`, PR #15 : v3.2.0 + questionnaire accessible au clavier), plus l'image de partage (non versionnée), CI verte, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
+État au **2026-12-30** : **v3.2.2** (correctif PROD-08 de la mise à jour PWA) après la v3.2.1 et l'image de partage, **non vérifiée en production**. La v3.1 reste clôturée **avec réserves**. Les tests contre la production et la NOAA sont **suspendus** depuis le 2026-12-21 à 21:43 UTC à la demande de l'utilisateur : **demander son accord avant toute nouvelle campagne**.
 
 ### 🔴 Priorité 1 — Vérifier la v3.2.x en production
 Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation privée, sur ordinateur **et** mobile :
@@ -228,7 +236,8 @@ Après accord de l'utilisateur, sur https://oceanor2.pages.dev, en navigation pr
 - [ ] (Plus tard, si l'utilisateur le demande) Page de présentation séparée, par exemple `#/a-propos`, **sans** changer l'adresse d'arrivée de l'application. Nouvelle fonctionnalité : hors du gel.
 - [ ] Exécuter le parcours navigateur (`tests/e2e/smoke.cjs`) en CI : il ne tourne qu'en local aujourd'hui.
 - [ ] Secret `CLOUDFLARE_API_TOKEN` absent : l'étape de déploiement du workflow ne s'exécute jamais ; la production passe par l'intégration Git Cloudflare. Ajouter le secret ou retirer l'étape.
-- [ ] Mise à jour PWA en production : jamais testée.
+- [ ] Mise à jour PWA en production : jamais testée sur le site réel. En local, `tests/e2e/sw-update.cjs` la vérifie avec le vrai service worker depuis la v3.2.2 (PROD-08).
+- [ ] Exécuter `tests/e2e/sw-update.cjs` en CI (il demande deux builds : la version de `main` et celle de la PR).
 - [ ] Aucun appareil mobile physique testé (émulation iPhone 13 seulement).
 - [ ] Durée CPU de la fonction Cloudflare sur les grandes réponses ERDDAP : non mesurée.
 - [ ] Requêtes simultanées identiques non dédupliquées côté serveur.

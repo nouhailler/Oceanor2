@@ -1,10 +1,9 @@
 {
-  "version": "3.2.1",
-  "buildDate": "2026-12-23T18:00:00Z",
-  "releaseName": "Oceanor 3.2.1 — Questionnaire accessible au clavier",
+  "version": "3.2.2",
+  "buildDate": "2026-12-30T14:00:00Z",
+  "releaseName": "Oceanor 3.2.2 — Mise à jour de l'application corrigée",
   "features": [
-    "Questionnaire d'accueil : le focus clavier reste dans la fenêtre (Tab et Maj+Tab)",
-    "Échap ferme le questionnaire (Annuler, ou Passer au premier lancement)",
-    "Le focus revient au bouton qui a ouvert le questionnaire"
+    "« Mettre à jour maintenant » charge bien la nouvelle version : le bandeau ne revient plus en boucle",
+    "La page est demandée au réseau d'abord ; hors ligne, l'application s'ouvre toujours depuis le cache"
   ]
 }
