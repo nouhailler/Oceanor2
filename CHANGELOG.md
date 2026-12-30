@@ -7,6 +7,8 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ## [3.3.0] — 2026-12-30
 
+*Fusionnée sur `main` (PR #21, `2894077`) ; CI verte, déploiement Cloudflare Pages réussi ; non vérifiée en production.*
+
 ### Page de présentation « OCEANOR — Ocean Science & Climate Intelligence »
 Ajoutée à la demande de l'utilisateur. Aucune source, donnée, route API ni aucun calcul n'est ajouté ou modifié ; le service worker n'est pas modifié.
 

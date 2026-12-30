@@ -2,7 +2,7 @@
 
 *2026-12-30 · branche `claude/pensive-tesla-qvqnc9` · audit préalable : [01_AUDIT_PREALABLE.md](./01_AUDIT_PREALABLE.md)*
 
-**Statut : implémenté et testé en local. Non fusionné. Non vérifié en production.**
+**Statut : fusionné sur `main` le 2026-12-30 (PR #21, `2894077`, rebase) ; CI verte et déploiement Cloudflare Pages réussi. Non vérifié en production.**
 
 ## 1. Architecture retenue
 
@@ -129,8 +129,8 @@ Avec l'accord de l'utilisateur, le 2026-12-30 de 17:43 à 17:48 UTC, depuis le s
 
 ## 9. Déploiement
 
-1. Relire la PR (brouillon) et l'aperçu Cloudflare de la branche.
+1. ✅ PR relue ; aperçu Cloudflare de la branche déployé (non contrôlé depuis la session).
 2. Sur l'aperçu, vérifier `/`, `/app`, un ancien lien `/#/explorer?zone=mediterranean&range=5years`, et l'absence d'appel `/api` sur `/`.
-3. Fusion sur `main` **à la demande de l'utilisateur uniquement** (rebase, historique linéaire) : l'intégration Git de Cloudflare Pages publie la production.
+3. ✅ Fusion sur `main` à la demande de l'utilisateur (2026-12-30, rebase) : l'intégration Git de Cloudflare Pages a publié la production (déploiement réussi).
 4. Après publication, avec l'accord de l'utilisateur : contrôles du § 8 en production, et rafraîchissement des aperçus de partage dans les outils de débogage des réseaux sociaux.
 5. Ne pas ajouter de `404.html` à la racine du site : il désactiverait le repli SPA dont dépend `/app`.

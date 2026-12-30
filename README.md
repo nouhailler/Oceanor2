@@ -140,9 +140,9 @@ Le statut (provisoire / définitif, en direct / copie locale) est affiché à c�
 | ✅ | **v3.2.0** (questionnaire d'accueil et profils, PR #11) et **v3.2.1** (questionnaire accessible au clavier, PR #15) | fusionnées sur `main`, CI verte, testées en local |
 | ✅ | **v3.2.2** : « Mettre à jour maintenant » ne boucle plus (PROD-08, PR #18) | fusionnée sur `main`, testée en local avec le vrai service worker |
 | ✅ | **v3.2.3** : historique de Ma côte plus fiable (PROD-04, PR #19, [diagnostic du 2026-12-30](./reports/diagnostic-2026-12-30/DIAGNOSTIC_MA_COTE.md)) | fusionnée sur `main`, CI verte, testée en local ; réduit les échecs sans les supprimer |
-| 🆕 | **v3.3.0** : page de présentation sur `/`, application sur `/app` | branche `claude/pensive-tesla-qvqnc9`, PR en brouillon, **non fusionnée** ; testée en local (lint, 99 tests, build, 3 parcours navigateur) ; **non vérifiée en production** |
+| ✅ | **v3.3.0** : page de présentation sur `/`, application sur `/app` (PR #21) | fusionnée sur `main` le 2026-12-30 (`2894077`), CI verte, déploiement Cloudflare réussi ; testée en local (lint, 99 tests, build, 3 parcours navigateur) ; **non vérifiée en production** |
 | ⏳ | Questionnaire au **lecteur d'écran** | pas encore testé |
-| ⏳ | v3.2.x **en production** | **pas encore vérifiée** sur https://oceanor2.pages.dev (tests en production suspendus) |
+| ⏳ | v3.2.x et v3.3.0 **en production** | **pas encore vérifiées** sur https://oceanor2.pages.dev (tests en production suspendus) |
 | ✅ | v3.1 (audit, validation, gel) | **clôturée avec réserves** — [rapport final](./reports/final-validation-v3.1/05_RAPPORT_FINAL_CLOTURE_V3.1.md) |
 | ⚠️ | **Ma côte** en production | le **premier chargement** d'un point pas encore en cache peut échouer (trajet Cloudflare → NOAA lent ou bloqué) — PROD-04. Le 2026-12-30, l'historique échouait 2 fois sur 3 ; la v3.2.3 supprime l'étape en cause et retente une fois, sans garantie |
 | ⚠️ | Trajet Cloudflare → NOAA | instable par moments (erreurs 522, délais dépassés) — PROD-05, externe |
